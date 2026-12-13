@@ -389,12 +389,14 @@ function paperPath(ctx, s, grow) {
   const tl = s.cx - hw;
   const tr = s.cx + hw;
   const mid = (TIE.y + hi) / 2;
+  /* the paper is gathered at the tie, so the ribbon always meets it */
+  const bx = TIE.x;
   ctx.beginPath();
-  ctx.moveTo(s.cx - b, TIE.y + 0.01);
-  ctx.quadraticCurveTo(s.cx - b - 0.08, mid, tl, hi - 0.1);
+  ctx.moveTo(bx - b, TIE.y + 0.01);
+  ctx.quadraticCurveTo((bx - b + tl) / 2, mid, tl, hi - 0.1);
   ctx.quadraticCurveTo(s.cx - hw * 0.5, hi + 0.02, s.cx, hi + 0.05);
   ctx.quadraticCurveTo(s.cx + hw * 0.5, hi + 0.02, tr, hi - 0.1);
-  ctx.quadraticCurveTo(s.cx + b + 0.09, mid, s.cx + b, TIE.y + 0.01);
+  ctx.quadraticCurveTo((bx + b + tr) / 2, mid, bx + b, TIE.y + 0.01);
   ctx.closePath();
 }
 
@@ -426,13 +428,13 @@ function drawPaper(ctx, flowers, paper) {
   /* the fold down the middle, and a soft shade either side of it */
   ctx.beginPath();
   ctx.moveTo(s.cx, s.top + 0.05);
-  ctx.lineTo(s.cx, TIE.y - 0.02);
+  ctx.lineTo(TIE.x, TIE.y - 0.02);
   ctx.strokeStyle = 'rgba(255,255,255,0.34)';
   ctx.lineWidth = 0.014;
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(s.cx + 0.01, s.top + 0.05);
-  ctx.lineTo(s.cx + 0.01, TIE.y - 0.02);
+  ctx.moveTo(s.cx + 0.012, s.top + 0.05);
+  ctx.lineTo(TIE.x + 0.012, TIE.y - 0.02);
   ctx.strokeStyle = 'rgba(120,92,76,0.08)';
   ctx.lineWidth = 0.02;
   ctx.stroke();

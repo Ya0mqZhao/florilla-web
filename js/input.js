@@ -77,6 +77,10 @@ export class Input {
       this.dragId = e.pointerId;
       this.lastX = e.clientX;
       this.lastY = e.clientY;
+      this.downX = e.clientX;
+      this.downY = e.clientY;
+      this.downT = performance.now();
+      this.moved = 0;
       try { c.setPointerCapture && c.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     });
 
@@ -96,13 +100,20 @@ export class Input {
       this.look.x += dx;
       this.look.y += dy;
       this.lookScale = sens;
+      this.moved += Math.abs(dx) + Math.abs(dy);
     });
 
-    const end = (e) => {
+    /* a short touch that does not drag is a tap: it can pick a flower */
+    c.addEventListener('pointerup', (e) => {
+      if (e.pointerId !== this.dragId) return;
+      const quick = performance.now() - (this.downT || 0) < 520;
+      const still = (this.moved || 0) < 11;
+      this.dragId = null;
+      if (quick && still && this.on.tap) this.on.tap(e.clientX, e.clientY);
+    });
+    c.addEventListener('pointercancel', (e) => {
       if (e.pointerId === this.dragId) this.dragId = null;
-    };
-    c.addEventListener('pointerup', end);
-    c.addEventListener('pointercancel', end);
+    });
 
     /* pointer lock is a bonus on desktop, drag look always works */
     c.addEventListener('dblclick', () => {

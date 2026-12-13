@@ -391,43 +391,111 @@ function paperPath(ctx, s, grow) {
   const mid = (TIE.y + hi) / 2;
   /* the paper is gathered at the tie, so the ribbon always meets it */
   const bx = TIE.x;
+  const topY = hi - 0.1;
+  const r = Math.max(0.03, Math.min(0.07, hw * 0.2));
   ctx.beginPath();
   ctx.moveTo(bx - b, TIE.y + 0.01);
-  ctx.quadraticCurveTo((bx - b + tl) / 2, mid, tl, hi - 0.1);
-  ctx.quadraticCurveTo(s.cx - hw * 0.5, hi + 0.02, s.cx, hi + 0.05);
-  ctx.quadraticCurveTo(s.cx + hw * 0.5, hi + 0.02, tr, hi - 0.1);
+  ctx.quadraticCurveTo((bx - b + tl) / 2, mid, tl, topY + r);
+  /* round the top corners, like a sheet that is folded back */
+  ctx.quadraticCurveTo(tl, topY, tl + r, topY);
+  ctx.quadraticCurveTo(s.cx - hw * 0.5, hi + 0.03, s.cx, hi + 0.05);
+  ctx.quadraticCurveTo(s.cx + hw * 0.5, hi + 0.03, tr - r, topY);
+  ctx.quadraticCurveTo(tr, topY, tr, topY + r);
   ctx.quadraticCurveTo((bx + b + tr) / 2, mid, bx + b, TIE.y + 0.01);
   ctx.closePath();
 }
 
 function drawPaper(ctx, flowers, paper) {
   const s = wrapShape(flowers);
+  const hi = s.top - 0.1;
+  const wide = s.right - s.left;
   ctx.save();
 
+  /* a soft shadow, so the sheet sits above the card */
+  paperPath(ctx, s, 0.05);
+  ctx.fillStyle = 'rgba(122,96,76,0.035)';
+  ctx.fill();
+  paperPath(ctx, s, 0.025);
+  ctx.fillStyle = 'rgba(122,96,76,0.04)';
+  ctx.fill();
+
+  /* the sheet: light on the left, a little deeper on the right */
   paperPath(ctx, s, 0);
   const g = ctx.createLinearGradient(s.left, 0, s.right, 0);
-  g.addColorStop(0, lighten(paper.hex, 0.2));
-  g.addColorStop(0.38, paper.hex);
-  g.addColorStop(0.62, lighten(paper.hex, 0.1));
-  g.addColorStop(1, shade(paper.hex, 0.09));
+  g.addColorStop(0, shade(paper.hex, 0.04));
+  g.addColorStop(0.2, lighten(paper.hex, 0.16));
+  g.addColorStop(0.5, paper.hex);
+  g.addColorStop(0.8, lighten(paper.hex, 0.07));
+  g.addColorStop(1, shade(paper.hex, 0.13));
   ctx.fillStyle = g;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(118,92,76,0.16)';
-  ctx.lineWidth = 0.007;
-  ctx.stroke();
 
-  /* the fold down the middle, and a soft shade either side of it */
+  /* light and shade stay inside the sheet */
+  ctx.save();
+  paperPath(ctx, s, 0);
+  ctx.clip();
+
+  const hl = ctx.createLinearGradient(s.left, 0, s.left + wide * 0.5, 0);
+  hl.addColorStop(0, 'rgba(255,255,255,0)');
+  hl.addColorStop(0.5, 'rgba(255,255,255,0.2)');
+  hl.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = hl;
+  ctx.fillRect(s.left - 0.1, hi - 0.3, wide + 0.2, (TIE.y - hi) + 0.4);
+
+  /* the shade where the paper gathers under the blooms */
+  const press = ctx.createLinearGradient(0, hi - 0.02, 0, hi + 0.32);
+  press.addColorStop(0, 'rgba(102,78,62,0.11)');
+  press.addColorStop(1, 'rgba(102,78,62,0)');
+  ctx.fillStyle = press;
+  ctx.fillRect(s.left - 0.1, hi - 0.04, wide + 0.2, 0.38);
+
+  /* the shade where the paper is gripped at the tie */
+  const deep = ctx.createLinearGradient(0, TIE.y, 0, TIE.y - 0.34);
+  deep.addColorStop(0, 'rgba(102,78,62,0.24)');
+  deep.addColorStop(0.5, 'rgba(102,78,62,0.07)');
+  deep.addColorStop(1, 'rgba(102,78,62,0)');
+  ctx.fillStyle = deep;
+  ctx.fillRect(s.left - 0.1, TIE.y - 0.36, wide + 0.2, 0.4);
+  ctx.restore();
+
+  /* three creases that fold the sheet around the bunch, all inside the paper */
+  ctx.save();
+  paperPath(ctx, s, 0);
+  ctx.clip();
+  for (let i = 1; i <= 3; i++) {
+    const topX = TIE.x + (s.left + wide * (i / 4) - TIE.x) * 0.98;
+    const bowX = TIE.x + (topX - TIE.x) * 0.1;
+    const ctlX = (bowX + topX) / 2 + (topX - TIE.x) * 0.1;
+    const ctlY = (TIE.y + hi) / 2 + 0.02;
+    const fromY = TIE.y - (TIE.y - hi) * 0.3;
+    const fromX = TIE.x + (topX - TIE.x) * 0.36;
+    ctx.beginPath();
+    ctx.moveTo(fromX, fromY);
+    ctx.quadraticCurveTo(ctlX, ctlY, topX, hi - 0.02);
+    ctx.strokeStyle = i === 2 ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.2)';
+    ctx.lineWidth = 0.008;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(fromX + 0.012, fromY);
+    ctx.quadraticCurveTo(ctlX + 0.012, ctlY, topX + 0.012, hi - 0.02);
+    ctx.strokeStyle = 'rgba(104,80,64,0.05)';
+    ctx.lineWidth = 0.014;
+    ctx.stroke();
+  }
+  /* a pale line along the top, like a turned-over edge */
   ctx.beginPath();
-  ctx.moveTo(s.cx, s.top + 0.05);
-  ctx.lineTo(TIE.x, TIE.y - 0.02);
-  ctx.strokeStyle = 'rgba(255,255,255,0.34)';
-  ctx.lineWidth = 0.014;
+  ctx.moveTo(s.left + 0.02, hi - 0.06);
+  ctx.quadraticCurveTo(s.cx - s.halfW * 0.5, hi + 0.07, s.cx, hi + 0.09);
+  ctx.quadraticCurveTo(s.cx + s.halfW * 0.5, hi + 0.07, s.right - 0.02, hi - 0.06);
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 0.012;
   ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(s.cx + 0.012, s.top + 0.05);
-  ctx.lineTo(TIE.x + 0.012, TIE.y - 0.02);
-  ctx.strokeStyle = 'rgba(120,92,76,0.08)';
-  ctx.lineWidth = 0.02;
+  ctx.restore();
+
+  /* the edge of the sheet */
+  paperPath(ctx, s, 0);
+  ctx.strokeStyle = 'rgba(118,92,76,0.17)';
+  ctx.lineWidth = 0.007;
   ctx.stroke();
 
   ctx.restore();
@@ -436,10 +504,11 @@ function drawPaper(ctx, flowers, paper) {
 
 function drawRibbon(ctx, ribbon) {
   ctx.save();
-  ctx.translate(TIE.x, TIE.y);
-  ctx.rotate(-0.03);
-  const w = 0.25;
-  const h = 0.062;
+  /* the band hugs the gathered paper, just above the tie */
+  ctx.translate(TIE.x, TIE.y - 0.014);
+  ctx.rotate(-0.02);
+  const w = 0.196;
+  const h = 0.047;
   const g = ctx.createLinearGradient(0, -h, 0, h);
   g.addColorStop(0, lighten(ribbon.hex, 0.28));
   g.addColorStop(0.55, ribbon.hex);
@@ -449,41 +518,42 @@ function drawRibbon(ctx, ribbon) {
   ctx.roundRect(-w, -h, w * 2, h * 2, h);
   ctx.fill();
   ctx.strokeStyle = shade(ribbon.hex, 0.22);
-  ctx.lineWidth = 0.006;
+  ctx.lineWidth = 0.005;
   ctx.stroke();
-  /* bow: two loops and a knot */
+  /* bow: two small loops and a knot, set on the belly of the paper */
   ctx.fillStyle = lighten(ribbon.hex, 0.14);
   ctx.strokeStyle = shade(ribbon.hex, 0.18);
-  ctx.lineWidth = 0.006;
+  ctx.lineWidth = 0.005;
+  /* the loops stand above the band, so the bow reads as tied on the paper */
   ctx.save();
-  ctx.translate(-0.075, -0.02);
-  ctx.rotate(-0.34);
+  ctx.translate(-0.052, -0.055);
+  ctx.rotate(-0.3);
   ctx.beginPath();
-  ctx.ellipse(0, 0, 0.085, 0.048, 0, 0, TAU);
+  ctx.ellipse(0, 0, 0.06, 0.036, 0, 0, TAU);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
   ctx.save();
-  ctx.translate(0.078, -0.02);
-  ctx.rotate(0.34);
+  ctx.translate(0.054, -0.055);
+  ctx.rotate(0.3);
   ctx.beginPath();
-  ctx.ellipse(0, 0, 0.085, 0.048, 0, 0, TAU);
+  ctx.ellipse(0, 0, 0.06, 0.036, 0, 0, TAU);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
-  ctx.fillStyle = shade(ribbon.hex, 0.16);
+  ctx.fillStyle = shade(ribbon.hex, 0.12);
   ctx.beginPath();
-  ctx.arc(0, -0.02, 0.034, 0, TAU);
+  ctx.ellipse(0, -0.048, 0.028, 0.024, 0, 0, TAU);
   ctx.fill();
-  /* two tails below the knot */
+  /* two short tails below the knot */
   ctx.strokeStyle = ribbon.hex;
-  ctx.lineWidth = 0.032;
+  ctx.lineWidth = 0.023;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(-0.02, 0.01);
-  ctx.quadraticCurveTo(-0.06, 0.09, -0.1, 0.14);
-  ctx.moveTo(0.02, 0.01);
-  ctx.quadraticCurveTo(0.07, 0.08, 0.11, 0.12);
+  ctx.moveTo(-0.012, 0.012);
+  ctx.quadraticCurveTo(-0.04, 0.06, -0.07, 0.096);
+  ctx.moveTo(0.014, 0.012);
+  ctx.quadraticCurveTo(0.045, 0.05, 0.075, 0.082);
   ctx.stroke();
   ctx.restore();
 }

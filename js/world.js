@@ -8,7 +8,7 @@ import {
   fenceGeo, barnGeo, millTowerGeo, millBladesGeo, bridgeGeo, riverGeo,
   hillGeo, beeGeo, FLOWER_KINDS,
 } from './geo.js';
-import { mIdentity } from './gl.js';
+import { mIdentity, INSTANCE_FLOATS } from './gl.js';
 
 export const CHUNK = 24;
 export const TRAIL_HALF = 1.85;
@@ -351,6 +351,7 @@ export class World {
     let gi = 0, fi = 0, ti = 0, bi = 0, ri = 0, bni = 0, hi = 0;
     let bridgeIdx = 0, riverIdx = 0;
     this.millShapes = [];
+    this.grassList = [];
 
     /* bridges and their rivers */
     for (const bs of this.bridges) {
@@ -364,8 +365,8 @@ export class World {
     for (let c = chunk - 1; c <= chunk + 4; c++) {
       const r = rngAt(this.seed, c, 5);
 
-      /* grass */
-      const grassCount = 1500;
+      /* grass: fewer tufts, and the ones behind the camera are left out of the draw */
+      const grassCount = 1200;
       for (let i = 0; i < grassCount; i++) {
         if (gi >= this.m.grass.capacity) break;
         const s = c * CHUNK + r() * CHUNK;
@@ -377,7 +378,10 @@ export class World {
         const x = trailX(s) + dx;
         const y = groundH(dx, s);
         const sc = 0.85 + r() * 0.75;
-        R.setInstance(this.m.grass, gi++, x, y, -s, sc, sc * (0.85 + r() * 0.45), sc, r() * 6.28);
+        const sy = sc * (0.85 + r() * 0.45);
+        const gy = r() * 6.28;
+        R.setInstance(this.m.grass, gi++, x, y, -s, sc, sy, sc, gy);
+        this.grassList.push({ x, y, z: -s, sx: sc, sy, sz: sc, yaw: gy });
       }
 
       /* fences: a run on one side, sometimes */
@@ -428,14 +432,17 @@ export class World {
       }
 
       /* a few weeds pushing up through the trail itself */
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < 10; i++) {
         if (gi >= this.m.grass.capacity) break;
         const s = c * CHUNK + r() * CHUNK;
         if (nearRiver(s)) continue;
         const side = r() < 0.5 ? -1 : 1;
         const dx = side * (0.5 + r() * (pathHalf(s) - 0.6));
         const sc = 0.42 + r() * 0.4;
-        R.setInstance(this.m.grass, gi++, trailX(s) + dx, 0, -s, sc, sc * 0.8, sc, r() * 6.28);
+        const wy = r() * 6.28;
+        const wx = trailX(s) + dx;
+        R.setInstance(this.m.grass, gi++, wx, 0, -s, sc, sc * 0.8, sc, wy);
+        this.grassList.push({ x: wx, y: 0, z: -s, sx: sc, sy: sc * 0.8, sz: sc, yaw: wy });
       }
 
       /* small stones and worn patches along the trail itself */
@@ -652,6 +659,44 @@ export class World {
     for (const kind of FLOWER_KINDS) {
       R.upload(this.flowerMeshes[kind], this.flowerSlot[kind]);
     }
+  }
+
+  /* Keep only the grass that the camera can see, and draw just that. */
+  cullGrass(eye, yaw, arc) {
+    const list = this.grassList || [];
+    const mesh = this.m.grass;
+    const d = mesh.data;
+    const fx = Math.sin(yaw), fz = -Math.cos(yaw);
+    const rx = Math.cos(yaw), rz = Math.sin(yaw);
+    const tanHalf = Math.tan(Math.min(1.35, arc * 0.5));
+    const S = INSTANCE_FLOATS;
+    let n = 0;
+    for (let i = 0; i < list.length; i++) {
+      const g = list[i];
+      const dx = g.x - eye[0];
+      const dz = g.z - eye[2];
+      const far = dx * dx + dz * dz;
+      if (far > 4900) continue;
+      /* tufts close to the feet are always kept */
+      const near = far < 9;
+      const fwd = dx * fx + dz * fz;
+      if (!near) {
+        if (fwd < -2.2) continue;
+        const side = dx * rx + dz * rz;
+        if (fwd < 2 && Math.abs(side) > 2.6) continue;
+        if (fwd > 0 && Math.abs(side) > fwd * tanHalf + 1.2) continue;
+      }
+      const o = n * S;
+      d[o] = g.x; d[o + 1] = g.y; d[o + 2] = g.z;
+      d[o + 3] = g.sx; d[o + 4] = g.sy; d[o + 5] = g.sz;
+      d[o + 6] = g.yaw;
+      d[o + 7] = 1; d[o + 8] = 1; d[o + 9] = 1; d[o + 10] = 0;
+      n++;
+      if (n >= mesh.capacity) break;
+    }
+    this.r.upload(mesh, n);
+    this.grassDrawn = n;
+    return n;
   }
 
   draw() {

@@ -171,6 +171,7 @@ function update(dt) {
 
   maybeRebuild();
   updateCamera();
+  cullIfNeeded();
 
   if (state.anim) updateAnim(dt);
 
@@ -181,7 +182,74 @@ function update(dt) {
   world.update(state.time, camera.eye, dt);
 }
 
+/* ---------- culling ---------- */
+
+let cullYaw = 99;
+let cullKey = '';
+let cullPos = [0, 0];
+
+/* Grass that the camera cannot see is left out of the draw. */
+function cullIfNeeded() {
+  if (!world || !world.cullGrass) return;
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  const hFov = 2 * Math.atan(Math.tan(camera.fov / 2) * aspect);
+  const arc = Math.min(2.9, hFov + 0.5);
+  const key = world.chunk + ':' + window.innerWidth + 'x' + window.innerHeight;
+  let turn = Math.abs(player.yaw - cullYaw) % (Math.PI * 2);
+  if (turn > Math.PI) turn = Math.PI * 2 - turn;
+  const walked = Math.hypot(player.x - cullPos[0], player.z - cullPos[1]);
+  if (key !== cullKey || turn > 0.1 || walked > 1.5) {
+    cullYaw = player.yaw;
+    cullKey = key;
+    cullPos = [player.x, player.z];
+    world.cullGrass(camera.eye, player.yaw, arc);
+  }
+}
+
 /* ---------- picking ---------- */
+
+/* Where a point in the meadow lands on the screen, or null if it is behind us. */
+function projectToScreen(x, y, z) {
+  const m = camera.vp;
+  const w = m[3] * x + m[7] * y + m[11] * z + m[15];
+  if (w < 0.05) return null;
+  const nx = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w;
+  const ny = (m[1] * x + m[5] * y + m[9] * z + m[13]) / w;
+  return {
+    x: (nx * 0.5 + 0.5) * window.innerWidth,
+    y: (0.5 - ny * 0.5) * window.innerHeight,
+  };
+}
+
+/* A tap on a flower picks it at once. */
+function tapPick(cx, cy) {
+  if (state.mode !== 'play' || state.panelOpen || state.anim || !world) return;
+  const eye = camera.eye;
+  const near = Math.max(46, Math.min(window.innerWidth, window.innerHeight) * 0.12);
+  const far = near * 2.2;
+  let best = null;
+  let bestD = near;
+  let hint = null;
+  let hintD = far;
+  for (const f of world.flowers) {
+    if (f.picked) continue;
+    const dx = f.x - eye[0], dy = f.y - eye[1], dz = f.z - eye[2];
+    const d = Math.hypot(dx, dy, dz);
+    if (d > 9) continue;
+    const p = projectToScreen(f.x, f.y + 0.34 * f.scale, f.z);
+    if (!p) continue;
+    const off = Math.hypot(p.x - cx, p.y - cy);
+    if (d <= 4.6 && off < bestD) { bestD = off; best = f; }
+    else if (off < hintD) { hintD = off; hint = f; }
+  }
+  if (best) {
+    if (state.highlight !== best) clearHighlight();
+    state.target = best;
+    tryPick();
+    return;
+  }
+  if (hint) showToast('Walk a little closer');
+}
 
 function findTarget() {
   const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
@@ -218,7 +286,7 @@ function findTarget() {
     document.body.classList.toggle('has-target', !!best);
     document.body.classList.toggle('not-ready', !best);
     if (best) {
-      aimLabel.textContent = best.colorName + ' ' + best.kind + (input.isTouch ? ' - tap Pick' : ' - press E');
+      aimLabel.textContent = best.colorName + ' ' + best.kind + (input.isTouch ? ' - tap it' : ' - press E');
       aimLabel.classList.add('on');
     } else {
       aimLabel.classList.remove('on');
@@ -399,12 +467,13 @@ function boot() {
 
   input = new Input(canvas, {
     pick: tryPick,
+    tap: tapPick,
     pause: togglePause,
     basket: () => (state.panelOpen ? closeBasket() : openBasket()),
   });
 
   howTo.textContent = input.isTouch
-    ? 'Drag anywhere to look around. Use the arrows to walk. Double-tap forward and keep holding to run. Tap Pick when a flower glows. The pause button is top left.'
+    ? 'Drag anywhere to look around. Use the arrows to walk. Double-tap forward and keep holding to run. Tap a flower to pick it. The pause button is top left.'
     : 'WASD or arrow keys to walk. Drag with the mouse to look, or double-click for mouse lock. Hold Shift to run. Press E to pick a flower. Esc pauses.';
   pauseNote.textContent = input.isTouch
     ? 'Drag to look, arrows to walk, tap Pick for flowers.'
@@ -443,27 +512,40 @@ let intervalCount = 0;
 let slowFrames = 0;
 const samples = [];
 
+/* About 32 frames a second. The cap keeps a phone cool and the walk smooth. */
+const MIN_FRAME_MS = 30;
+
+function drawFrame() {
+  renderer.begin(camera, env, state.time);
+  world.draw();
+}
+
 function frame(now) {
-  if (!last) last = now;
+  requestAnimationFrame(frame);
+  if (!last) {
+    last = now;
+    update(0.016);
+    drawFrame();
+    return;
+  }
+  if (now - last < MIN_FRAME_MS) return;
+
   const raw = now - last;
-  const dt = Math.min(0.08, raw / 1000);
+  const dt = Math.min(0.06, raw / 1000);
   last = now;
 
   const t0 = performance.now();
   update(dt);
-  renderer.begin(camera, env, state.time);
-  world.draw();
+  drawFrame();
   const t1 = performance.now();
 
   if (state.mode === 'play' && !state.panelOpen) {
     intervalSum += raw; intervalCount++;
     cpuSum += t1 - t0; cpuCount++;
-    if (raw > 34) slowFrames++;
+    if (t1 - t0 > 16) slowFrames++;
     samples.push(raw);
     if (samples.length > 260) samples.shift();
   }
-
-  requestAnimationFrame(frame);
 }
 
 /* A small, honest stats hook for checking frame time. */
@@ -480,6 +562,8 @@ window.__florilla = {
       drawCalls: countDraws(),
       flowersNear: world ? world.flowers.length : 0,
       grassNear: world ? world.counts.grass : 0,
+      grassDrawn: world && world.grassDrawn !== undefined ? world.grassDrawn : 0,
+      triangles: countTriangles(),
       basket: basket.count,
       chunk: world ? world.chunk : 0,
       bridges: world ? world.bridges.length : 0,
@@ -512,6 +596,20 @@ function countDraws() {
   for (const key in world.m) if (world.m[key].used > 0) n++;
   for (const kind of FLOWER_KINDS) if (world.flowerMeshes[kind].used > 0) n++;
   return n;
+}
+
+function countTriangles() {
+  if (!world) return 0;
+  let n = 0;
+  for (const key in world.m) {
+    const m = world.m[key];
+    if (m.used > 0) n += m.count * m.used;
+  }
+  for (const kind of FLOWER_KINDS) {
+    const m = world.flowerMeshes[kind];
+    if (m.used > 0) n += m.count * m.used;
+  }
+  return n / 3 | 0;
 }
 
 boot();

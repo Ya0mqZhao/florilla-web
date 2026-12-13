@@ -667,6 +667,9 @@ function pictureCanvas() {
   return c;
 }
 
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 function savePicture() {
   if (!state.flowers.length) return;
   const c = pictureCanvas();
@@ -683,7 +686,9 @@ function savePicture() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 8000);
-    toast('Picture saved. On an iPhone, open it and long-press to keep it.');
+    toast(isIOS
+      ? 'Long-press the picture, then press Save Image.'
+      : 'Picture saved to your downloads.');
   };
   if (c.toBlob) c.toBlob(done, 'image/png');
   else done(null);

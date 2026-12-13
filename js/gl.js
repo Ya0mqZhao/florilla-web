@@ -175,7 +175,7 @@ function compile(gl, type, src) {
 
 /* ---------- renderer ---------- */
 
-const INSTANCE_FLOATS = 11;
+export const INSTANCE_FLOATS = 11;
 
 export class Renderer {
   constructor(canvas) {

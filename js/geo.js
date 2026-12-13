@@ -304,7 +304,8 @@ export function beeGeo() {
 
 export function grassGeo(rng) {
   const g = new Geo();
-  const blades = 9;
+  /* six blades read as a tuft and cost a third less than nine */
+  const blades = 6;
   for (let i = 0; i < blades; i++) {
     const h = 0.14 + rng() * 0.22;
     const w = 0.022 + rng() * 0.018;

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f7f1e6" />
+<title>Florilla Web - a meadow walk (learning copy)</title>
+<meta name="description" content="A cozy first-person meadow walk. Pick pastel flowers and keep them in your basket. Florilla Web, a personal learning copy." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23f7f1e6'/%3E%3Ccircle cx='16' cy='12' r='4.4' fill='%23eab6c6'/%3E%3Ccircle cx='11' cy='17' r='4.4' fill='%23f3dda3'/%3E%3Ccircle cx='21' cy='17' r='4.4' fill='%23cdc0e0'/%3E%3Cpath d='M16 17v10' stroke='%237f9a72' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div id="stage">
+  <div class="sky" aria-hidden="true"></div>
+  <canvas id="scene" aria-label="The meadow trail"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <div id="hud">
+    <div class="topbar">
+      <button id="pauseBtn" class="chip" type="button" aria-label="Pause">Pause</button>
+      <p class="brand">Florilla Web <span>(learning copy)</span></p>
+      <span class="topbar-spacer" aria-hidden="true"></span>
+    </div>
+
+    <div id="crosshair" aria-hidden="true"><span class="dot"></span><span class="ring"></span></div>
+    <p id="aimLabel" aria-live="polite"></p>
+
+    <div id="dpad" aria-label="Walk controls">
+      <button class="dpad-btn up" type="button" data-dir="fwd" aria-label="Walk forward">&#9650;</button>
+      <button class="dpad-btn left" type="button" data-dir="left" aria-label="Step left">&#9664;</button>
+      <button class="dpad-btn right" type="button" data-dir="right" aria-label="Step right">&#9654;</button>
+      <button class="dpad-btn down" type="button" data-dir="back" aria-label="Walk back">&#9660;</button>
+    </div>
+
+    <div class="actions">
+      <button id="pickBtn" class="pick" type="button">
+        <span class="pick-glyph" aria-hidden="true">&#10047;</span>
+        <span class="pick-label">Pick</span>
+      </button>
+      <button id="basketBtn" class="basket" type="button" aria-haspopup="dialog">
+        <span class="basket-ico" aria-hidden="true"></span>
+        <span>Basket</span>
+        <span id="basketCount" class="count">0</span>
+      </button>
+    </div>
+
+    <p id="toast" role="status" aria-live="polite"></p>
+  </div>
+
+  <section id="startScreen" class="screen">
+    <div class="card">
+      <p class="eyebrow">Florilla Web <span class="tag">(learning copy)</span></p>
+      <h1>Go for a walk</h1>
+      <p class="lede">Come back with a bouquet.</p>
+      <button id="startBtn" class="start-btn" type="button">Start</button>
+      <p id="howTo" class="how"></p>
+      <p class="fine">A quiet meadow, made in the browser. The trail never ends and no two walks are the same. Piece one of a small learning copy of the Florilla game.</p>
+    </div>
+  </section>
+
+  <section id="pauseScreen" class="screen hidden">
+    <div class="card">
+      <p class="eyebrow">A small rest</p>
+      <h2>Paused</h2>
+      <p class="lede">The meadow waits for you.</p>
+      <button id="resumeBtn" class="start-btn" type="button">Keep walking</button>
+      <p id="pauseNote" class="how"></p>
+    </div>
+  </section>
+
+  <aside id="basketPanel" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="basketTitle">
+    <div class="panel-head">
+      <h2 id="basketTitle">Your basket</h2>
+      <button id="basketClose" class="close" type="button" aria-label="Close basket">&times;</button>
+    </div>
+    <ul id="basketList" class="basket-list"></ul>
+    <p id="basketTotal" class="basket-total"></p>
+    <p class="basket-note">Saved in this browser, so the flowers are still here after a reload. Piece two will turn them into a bouquet.</p>
+    <button id="basketDone" class="start-btn small" type="button">Back to the trail</button>
+  </aside>
+
+  <div id="bootError" class="screen hidden">
+    <div class="card">
+      <h2>This browser cannot show the meadow</h2>
+      <p class="lede">Florilla Web needs WebGL2. Please try a newer Safari, Chrome or Firefox.</p>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">Florilla Web (learning copy) - a personal, non-commercial copy. Not the real Florilla app.</footer>
+
+<script type="module" src="js/game.js"></script>
+</body>
+</html>

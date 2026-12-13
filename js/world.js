@@ -459,10 +459,10 @@ export class World {
       }
 
       /* a windmill further off */
-      if (r() < 0.075 && this.millShapes.length < 3) {
+      if (r() < 0.16 && this.millShapes.length < 3) {
         const s = c * CHUNK + 4 + r() * 16;
         const side = r() < 0.5 ? -1 : 1;
-        const dx = side * (44 + r() * 26);
+        const dx = side * (34 + r() * 24);
         const x = trailX(s) + dx, y = groundH(dx, s);
         const yaw = side > 0 ? -1.45 : 1.45;
         this.millShapes.push({ x, y, z: -s, yaw, spin: r() * 6.28 });
@@ -605,11 +605,11 @@ export class World {
       const ty = b.cy + Math.sin(a * 2.1) * 0.12;
       const d = Math.hypot(eye[0] - tx, eye[2] - tz);
       let lift = 0;
-      if (d < 5.2) {
-        const push = (5.2 - d) * 1.1;
+      if (d < 7) {
+        const push = (7 - d) * 1.25;
         tx += (tx - eye[0]) / (d || 1) * push;
         tz += (tz - eye[2]) / (d || 1) * push;
-        lift = (5.2 - d) * 0.14;
+        lift = (7 - d) * 0.13;
       }
       b.x += (tx - b.x) * 0.08;
       b.z += (tz - b.z) * 0.08;

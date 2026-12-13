@@ -409,11 +409,8 @@ export function drawScene(ctx, flowers, view, dpr, opts = {}) {
 }
 
 export function drawHandles(ctx, f, view, trimHover) {
-  const bloom = toPx(view, f);
-  const tip = toPx(view, stemTip(f));
-  const radius = Math.max(18, (BLOOM_R[f.kind] || 0.12) * view.s);
-  const away = { x: -Math.sin(f.rot), y: -Math.cos(f.rot) };
-  const rotPos = { x: bloom.x + away.x * (radius + 26), y: bloom.y + away.y * (radius + 26) };
+  /* the same points the pointer uses, so the drawn handle is where it can be grabbed */
+  const { bloom, tip, radius, rot: rotPos } = handlePoints(view, f);
 
   /* selected ring */
   ctx.save();
@@ -477,11 +474,21 @@ export function handlePoints(view, f) {
   const bloom = toPx(view, f);
   const tip = toPx(view, stemTip(f));
   const radius = Math.max(18, (BLOOM_R[f.kind] || 0.12) * view.s);
-  const away = { x: -Math.sin(f.rot), y: -Math.cos(f.rot) };
-  return {
-    bloom,
-    tip,
-    radius,
-    rot: { x: bloom.x + away.x * (radius + 26), y: bloom.y + away.y * (radius + 26) },
-  };
+  /* keep the turn handle inside the card: try above the stem, else below it */
+  const pad = 24;
+  const d = radius + 26;
+  const ax = -Math.sin(f.rot) * d;
+  const ay = -Math.cos(f.rot) * d;
+  const inner = (x, y) => x > pad && x < view.w - pad && y > pad && y < view.h - pad;
+  let rx = bloom.x + ax;
+  let ry = bloom.y + ay;
+  if (!inner(rx, ry)) {
+    rx = bloom.x - ax;
+    ry = bloom.y - ay;
+  }
+  if (!inner(rx, ry)) {
+    rx = Math.min(view.w - pad, Math.max(pad, rx));
+    ry = Math.min(view.h - pad, Math.max(pad, ry));
+  }
+  return { bloom, tip, radius, rot: { x: rx, y: ry } };
 }

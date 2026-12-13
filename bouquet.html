@@ -50,13 +50,53 @@
         </div>
       </div>
 
+      <div class="block">
+        <p class="label">Wrap</p>
+        <div class="chips">
+          <button id="paperChip" class="chip" type="button" aria-haspopup="dialog"><span id="paperName">No wrap</span></button>
+          <button id="ribbonChip" class="chip" type="button" aria-haspopup="dialog"><span id="ribbonName">Cream ribbon</span></button>
+        </div>
+      </div>
+
+      <div class="row three">
+        <button id="orderBtn" class="small" type="button">Flower order</button>
+        <button id="savePictureBtn" class="small" type="button">Save picture</button>
+        <button id="shareBtn" class="small" type="button">Share link</button>
+      </div>
+
       <div class="panel-foot">
-        <button id="orderBtn" class="quiet" type="button">Flower order</button>
+        <button id="saveGalleryBtn" class="quiet" type="button">Save to gallery</button>
         <button id="lookBtn2" class="primary" type="button">Look at it</button>
       </div>
-      <p class="fine">A learning copy. Piece two: the bouquet builder.</p>
+      <p class="fine">A learning copy. <a href="gallery.html">My bouquets</a></p>
     </section>
   </main>
+</div>
+
+<div id="wrapSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="wrapTitle">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <h2 id="wrapTitle">Wrap it</h2>
+      <button id="wrapClose" class="close" type="button" aria-label="Close the wrap">&times;</button>
+    </div>
+    <p class="hint">The paper follows the shape of your bunch. The ribbon sits where the stems meet.</p>
+    <p class="label">Paper</p>
+    <div class="swatches" id="paperList">
+      <button class="swatch-btn" type="button" data-paper="none"><span class="sw sw-none" aria-hidden="true"></span>Just stems</button>
+      <button class="swatch-btn" type="button" data-paper="blush"><span class="sw" style="background:#f2cdd7" aria-hidden="true"></span>Blush</button>
+      <button class="swatch-btn" type="button" data-paper="cream"><span class="sw" style="background:#f7eed9" aria-hidden="true"></span>Cream</button>
+      <button class="swatch-btn" type="button" data-paper="sage"><span class="sw" style="background:#d6e1c9" aria-hidden="true"></span>Sage</button>
+      <button class="swatch-btn" type="button" data-paper="sky"><span class="sw" style="background:#d7e4ee" aria-hidden="true"></span>Sky</button>
+      <button class="swatch-btn" type="button" data-paper="lilac"><span class="sw" style="background:#e3dbf0" aria-hidden="true"></span>Lilac</button>
+    </div>
+    <p class="label">Ribbon</p>
+    <div class="swatches" id="ribbonList">
+      <button class="swatch-btn" type="button" data-ribbon="cream"><span class="sw" style="background:#f2e6cb" aria-hidden="true"></span>Cream</button>
+      <button class="swatch-btn" type="button" data-ribbon="rose"><span class="sw" style="background:#e6adbd" aria-hidden="true"></span>Rose</button>
+      <button class="swatch-btn" type="button" data-ribbon="sage"><span class="sw" style="background:#adc09b" aria-hidden="true"></span>Sage</button>
+    </div>
+    <button id="wrapDone" class="primary wide" type="button">Done</button>
+  </div>
 </div>
 
 <div id="orderSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
@@ -74,6 +114,8 @@
   <canvas id="lookCanvas" aria-label="The finished bouquet"></canvas>
   <button id="lookClose" class="look-close" type="button" aria-label="Close the look">&times;</button>
 </div>
+
+<p id="toast" class="toast" role="status" aria-live="polite"></p>
 
 <script type="module" src="js/bouquet.js"></script>
 </body>

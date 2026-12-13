@@ -4,11 +4,13 @@
 
 import {
   drawScene, makeView, fitView, toPx, fromPx, handlePoints, stemTip,
-  TIE, BLOOM_R,
+  TIE, BLOOM_R, PAPERS, RIBBONS, paperOf, ribbonOf,
 } from './bouquet-art.js';
+import { shareLink, flowerRecord } from './share.js';
 
 const BASKET_KEY = 'florilla-web-basket-v1';
 const BOUQUET_KEY = 'florilla-web-bouquet-v1';
+const GALLERY_KEY = 'florilla-web-gallery-v1';
 const TAU = Math.PI * 2;
 
 const canvas = document.getElementById('bouquet');
@@ -20,6 +22,7 @@ const selName = document.getElementById('selName');
 const countEl = document.getElementById('count');
 const selBlock = document.getElementById('selBlock');
 const orderSheet = document.getElementById('orderSheet');
+const wrapSheet = document.getElementById('wrapSheet');
 const orderList = document.getElementById('orderList');
 const lookView = document.getElementById('lookView');
 const lookCanvas = document.getElementById('lookCanvas');
@@ -34,6 +37,8 @@ const state = {
   flowers: [],
   selectedId: null,
   shape: 'round',
+  wrap: { paper: null, ribbon: 'cream' },
+  editingId: null,
   drag: null,
   pointers: new Map(),
   anim: null,
@@ -120,12 +125,42 @@ function normalizeSaved(f, i) {
   };
 }
 
+function galleryItems() {
+  const d = readJSON(GALLERY_KEY);
+  return d && Array.isArray(d.items) ? d.items : [];
+}
+
+function writeGallery(items) {
+  writeJSON(GALLERY_KEY, { v: 1, items });
+}
+
+function loadFromGallery(item) {
+  state.flowers = item.flowers.filter((f) => f && f.kind).map(normalizeSaved);
+  state.shape = item.shape || 'round';
+  state.wrap = {
+    paper: item.wrap && item.wrap.paper ? item.wrap.paper : null,
+    ribbon: (item.wrap && item.wrap.ribbon) || 'cream',
+  };
+  state.editingId = item.id;
+  state.selectedId = state.flowers.length ? state.flowers[state.flowers.length - 1].id : null;
+  updateSelectionUI();
+}
+
 function loadBouquet() {
+  const wanted = new URLSearchParams(location.search).get('id');
+  if (wanted) {
+    const item = galleryItems().find((x) => x.id === wanted);
+    if (item) { loadFromGallery(item); return; }
+  }
   const saved = readJSON(BOUQUET_KEY);
   const basket = loadBasket();
   if (saved && Array.isArray(saved.flowers) && saved.flowers.length) {
     state.flowers = saved.flowers.filter((f) => f && f.kind).map(normalizeSaved);
     state.shape = saved.shape || 'round';
+    state.wrap = {
+      paper: saved.wrap && saved.wrap.paper ? saved.wrap.paper : null,
+      ribbon: (saved.wrap && saved.wrap.ribbon) || 'cream',
+    };
     /* a flower picked since the last visit joins at the front */
     for (let i = 0; i < basket.length; i++) {
       const b = basket[i];
@@ -146,21 +181,11 @@ function loadBouquet() {
 function saveNow() {
   clearTimeout(saveTimer);
   writeJSON(BOUQUET_KEY, {
-    v: 1,
+    v: 2,
     shape: state.shape,
+    wrap: { paper: state.wrap.paper, ribbon: state.wrap.ribbon },
     updatedAt: Date.now(),
-    flowers: state.flowers.map((f, i) => ({
-      kind: f.kind,
-      colorName: f.colorName,
-      colorHex: f.colorHex,
-      seed: f.seed,
-      stem: f.stem,
-      x: +f.x.toFixed(4),
-      y: +f.y.toFixed(4),
-      rot: +f.rot.toFixed(4),
-      len: +f.len.toFixed(4),
-      stack: i,
-    })),
+    flowers: state.flowers.map((f, i) => flowerRecord(f, i)),
   });
 }
 
@@ -307,7 +332,7 @@ function render(now) {
 
   if (dirty) {
     const f = selected();
-    drawScene(ctx, state.flowers, view, dprNow, { selected: f, trimHover: state.drag && state.drag.type === 'trim' });
+    drawScene(ctx, state.flowers, view, dprNow, { selected: f, wrap: state.wrap, trimHover: state.drag && state.drag.type === 'trim' });
     dirty = false;
   }
   requestAnimationFrame(render);
@@ -530,7 +555,7 @@ function sizeLook() {
 
 function drawLook() {
   const { w, h, dpr } = sizeLook();
-  drawScene(lookCtx, state.flowers, fitView(w, h, state.flowers), dpr, { clean: true });
+  drawScene(lookCtx, state.flowers, fitView(w, h, state.flowers), dpr, { clean: true, wrap: state.wrap });
 }
 
 function openLook() {
@@ -543,14 +568,176 @@ function closeLook() {
   lookView.classList.add('hidden');
 }
 
+/* ---------- toast ---------- */
+
+let toastTimer = 0;
+function toast(message) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 3600);
+}
+
+/* ---------- wrap ---------- */
+
+function markWrapChips() {
+  document.querySelectorAll('[data-paper]').forEach((b) => {
+    b.classList.toggle('on', (state.wrap.paper || 'none') === b.dataset.paper);
+  });
+  document.querySelectorAll('[data-ribbon]').forEach((b) => {
+    b.classList.toggle('on', state.wrap.ribbon === b.dataset.ribbon);
+  });
+  const paper = paperOf(state.wrap.paper);
+  document.getElementById('paperName').textContent = paper ? paper.name + ' paper' : 'No wrap';
+  document.getElementById('paperChip').classList.toggle('on', !!paper);
+  document.getElementById('ribbonName').textContent = ribbonOf(state.wrap.ribbon).name + ' ribbon';
+}
+
+function setWrap(paper, ribbon) {
+  state.wrap = { paper: paper || null, ribbon: ribbon || state.wrap.ribbon };
+  markWrapChips();
+  dirty = true;
+  saveNow();
+}
+
+function openWrap() {
+  closeOrder();
+  markWrapChips();
+  wrapSheet.classList.remove('hidden');
+}
+
+function closeWrap() {
+  wrapSheet.classList.add('hidden');
+}
+
+/* ---------- my bouquets ---------- */
+
+function snapshot() {
+  return {
+    shape: state.shape,
+    wrap: { paper: state.wrap.paper, ribbon: state.wrap.ribbon },
+    flowers: state.flowers.map((f, i) => flowerRecord(f, i)),
+  };
+}
+
+function saveToGallery() {
+  if (!state.flowers.length) return;
+  const items = galleryItems();
+  const snap = snapshot();
+  if (state.editingId) {
+    const i = items.findIndex((x) => x.id === state.editingId);
+    if (i >= 0) {
+      items[i] = { ...items[i], ...snap, at: Date.now() };
+      writeGallery(items);
+      toast('Bouquet updated in My bouquets.');
+      return;
+    }
+  }
+  const id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  items.push({ id, at: Date.now(), ...snap });
+  writeGallery(items);
+  state.editingId = id;
+  toast('Saved to My bouquets.');
+}
+
+/* ---------- a picture of the finished bouquet ---------- */
+
+function pictureCanvas() {
+  const W = 1080;
+  const H = 1350;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const x = c.getContext('2d');
+  drawScene(x, state.flowers, fitView(W, H, state.flowers, 1.18), 1, { clean: true, wrap: state.wrap });
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  const d = new Date();
+  let when = '';
+  try {
+    when = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  } catch (err) {
+    when = '';
+  }
+  x.fillStyle = 'rgba(74,65,56,0.42)';
+  x.font = '30px Georgia, "Iowan Old Style", serif';
+  x.textAlign = 'center';
+  x.fillText('Florilla Web' + (when ? ' \u00b7 ' + when : ''), W / 2, H - 58);
+  return c;
+}
+
+function savePicture() {
+  if (!state.flowers.length) return;
+  const c = pictureCanvas();
+  const done = (blob) => {
+    if (!blob) {
+      toast('The picture could not be made.');
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'florilla-bouquet.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 8000);
+    toast('Picture saved. On an iPhone, open it and long-press to keep it.');
+  };
+  if (c.toBlob) c.toBlob(done, 'image/png');
+  else done(null);
+}
+
+/* ---------- share link ---------- */
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (err) { /* fall through */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (err) {
+    return false;
+  }
+}
+
+async function shareBouquet() {
+  if (!state.flowers.length) return;
+  const link = shareLink(snapshot());
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'A bouquet from Florilla Web', text: 'A bouquet I made on Florilla Web.', url: link });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  const ok = await copyText(link);
+  toast(ok ? 'Link copied. Send it to anyone.' : 'The link could not be copied. Open view.html to see it.');
+}
+
 /* ---------- keyboard ---------- */
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     if (!lookView.classList.contains('hidden')) { closeLook(); return; }
+    if (!wrapSheet.classList.contains('hidden')) { closeWrap(); return; }
     if (!orderSheet.classList.contains('hidden')) { closeOrder(); return; }
   }
-  if (!lookView.classList.contains('hidden') || !orderSheet.classList.contains('hidden')) return;
+  if (!lookView.classList.contains('hidden') || !orderSheet.classList.contains('hidden') || !wrapSheet.classList.contains('hidden')) return;
   const f = selected();
   const step = e.shiftKey ? 0.06 : 0.016;
   if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown') {
@@ -606,6 +793,9 @@ function boot() {
   document.getElementById('lookBtn').disabled = isEmpty;
   document.getElementById('lookBtn2').disabled = isEmpty;
   document.getElementById('orderBtn').disabled = isEmpty;
+  document.getElementById('saveGalleryBtn').disabled = isEmpty;
+  document.getElementById('savePictureBtn').disabled = isEmpty;
+  document.getElementById('shareBtn').disabled = isEmpty;
 
   document.querySelectorAll('[data-shape]').forEach((b) => {
     b.addEventListener('click', () => {
@@ -617,9 +807,27 @@ function boot() {
     b.addEventListener('click', () => action(b.dataset.act));
   });
 
+  markWrapChips();
+
   document.getElementById('orderBtn').addEventListener('click', openOrder);
   document.getElementById('orderClose').addEventListener('click', closeOrder);
   orderSheet.addEventListener('click', (e) => { if (e.target === orderSheet) closeOrder(); });
+
+  document.getElementById('paperChip').addEventListener('click', openWrap);
+  document.getElementById('ribbonChip').addEventListener('click', openWrap);
+  document.getElementById('wrapClose').addEventListener('click', closeWrap);
+  document.getElementById('wrapDone').addEventListener('click', () => { closeWrap(); toast('Wrapped.'); });
+  wrapSheet.addEventListener('click', (e) => { if (e.target === wrapSheet) closeWrap(); });
+  document.querySelectorAll('[data-paper]').forEach((b) => {
+    b.addEventListener('click', () => setWrap(b.dataset.paper === 'none' ? null : b.dataset.paper));
+  });
+  document.querySelectorAll('[data-ribbon]').forEach((b) => {
+    b.addEventListener('click', () => setWrap(state.wrap.paper, b.dataset.ribbon));
+  });
+
+  document.getElementById('saveGalleryBtn').addEventListener('click', saveToGallery);
+  document.getElementById('savePictureBtn').addEventListener('click', savePicture);
+  document.getElementById('shareBtn').addEventListener('click', shareBouquet);
 
   document.getElementById('lookBtn').addEventListener('click', openLook);
   document.getElementById('lookBtn2').addEventListener('click', openLook);
@@ -653,7 +861,14 @@ window.__bouquet = {
   },
   get selected() { return state.selectedId; },
   get shape() { return state.shape; },
+  get wrap() { return { paper: state.wrap.paper, ribbon: state.wrap.ribbon }; },
+  get editing() { return state.editingId; },
   get saved() { return readJSON(BOUQUET_KEY); },
+  get gallery() { return galleryItems(); },
+  setWrap(paper, ribbon) { setWrap(paper, ribbon); },
+  saveGallery() { saveToGallery(); },
+  picture() { return pictureCanvas().toDataURL('image/png'); },
+  shareLink() { return shareLink(snapshot()); },
   screen(id) {
     const f = state.flowers.find((x) => x.id === id);
     if (!f) return null;

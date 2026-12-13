@@ -36,7 +36,7 @@ export function makeView(w, h) {
 }
 
 /* the look preview frames the bunch itself, so it fills the picture on any screen */
-export function fitView(w, h, flowers) {
+export function fitView(w, h, flowers, margin = 1.2) {
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   for (const f of flowers) {
     const r = (BLOOM_R[f.kind] || 0.12) * 1.12;
@@ -48,9 +48,11 @@ export function fitView(w, h, flowers) {
   }
   minX = Math.min(minX, TIE.x - 0.22); maxX = Math.max(maxX, TIE.x + 0.3);
   maxY = Math.max(maxY, TIE.y + 0.2);
+  /* room for leaves, the bowed stems and the paper */
+  minX -= 0.09; maxX += 0.09; minY -= 0.07; maxY += 0.07;
   const bw = Math.max(0.5, maxX - minX);
   const bh = Math.max(0.5, maxY - minY);
-  const s = Math.min(w / (bw * 1.2), h / (bh * 1.2));
+  const s = Math.min(w / (bw * margin), h / (bh * margin));
   return { s, cx: w / 2 - ((minX + maxX) / 2) * s, cy: h / 2 - ((minY + maxY) / 2) * s, w, h };
 }
 
@@ -340,6 +342,159 @@ function drawTie(ctx) {
   ctx.restore();
 }
 
+/* ---------- wrap: paper and ribbon ---------- */
+
+export const PAPERS = [
+  { id: 'blush', name: 'Blush', hex: '#f2cdd7' },
+  { id: 'cream', name: 'Cream', hex: '#f7eed9' },
+  { id: 'sage', name: 'Sage', hex: '#d6e1c9' },
+  { id: 'sky', name: 'Sky', hex: '#d7e4ee' },
+  { id: 'lilac', name: 'Lilac', hex: '#e3dbf0' },
+];
+
+export const RIBBONS = [
+  { id: 'cream', name: 'Cream', hex: '#f2e6cb' },
+  { id: 'rose', name: 'Rose', hex: '#e6adbd' },
+  { id: 'sage', name: 'Sage', hex: '#adc09b' },
+];
+
+export function paperOf(id) {
+  return PAPERS.find((p) => p.id === id) || null;
+}
+
+export function ribbonOf(id) {
+  return RIBBONS.find((r) => r.id === id) || RIBBONS[0];
+}
+
+/* the sheet follows the bunch: its width and its top edge come from the blooms */
+function wrapShape(flowers) {
+  let minX = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const f of flowers) {
+    const r = (BLOOM_R[f.kind] || 0.12) * 0.92;
+    minX = Math.min(minX, f.x - r);
+    maxX = Math.max(maxX, f.x + r);
+    maxY = Math.max(maxY, f.y + r);
+  }
+  const top = Math.max(TIE.y - 0.9, Math.min(TIE.y - 0.24, maxY - 0.12));
+  const halfW = Math.min(0.6, Math.max(0.28, ((maxX - minX) / 2) * 0.86 + 0.06));
+  const cx = Math.max(-0.3, Math.min(0.3, (minX + maxX) / 2));
+  return { cx, top, halfW, left: cx - halfW, right: cx + halfW };
+}
+
+/* a cone of paper: the two side points stand up, the middle dips into a fold */
+function paperPath(ctx, s, grow) {
+  const b = 0.19 + grow;
+  const hw = s.halfW + grow * 1.6;
+  const hi = s.top - grow * 0.3;
+  const tl = s.cx - hw;
+  const tr = s.cx + hw;
+  const mid = (TIE.y + hi) / 2;
+  ctx.beginPath();
+  ctx.moveTo(s.cx - b, TIE.y + 0.01);
+  ctx.quadraticCurveTo(s.cx - b - 0.08, mid, tl, hi - 0.1);
+  ctx.quadraticCurveTo(s.cx - hw * 0.5, hi + 0.02, s.cx, hi + 0.05);
+  ctx.quadraticCurveTo(s.cx + hw * 0.5, hi + 0.02, tr, hi - 0.1);
+  ctx.quadraticCurveTo(s.cx + b + 0.09, mid, s.cx + b, TIE.y + 0.01);
+  ctx.closePath();
+}
+
+function drawPaper(ctx, flowers, paper) {
+  const s = wrapShape(flowers);
+  ctx.save();
+
+  /* the back sheet, a little wider and paler */
+  paperPath(ctx, s, 0.035);
+  ctx.fillStyle = lighten(paper.hex, 0.26);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(118,92,76,0.13)';
+  ctx.lineWidth = 0.006;
+  ctx.stroke();
+
+  /* the front sheet */
+  paperPath(ctx, s, 0);
+  const g = ctx.createLinearGradient(s.left, 0, s.right, 0);
+  g.addColorStop(0, lighten(paper.hex, 0.2));
+  g.addColorStop(0.38, paper.hex);
+  g.addColorStop(0.62, lighten(paper.hex, 0.1));
+  g.addColorStop(1, shade(paper.hex, 0.09));
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(118,92,76,0.16)';
+  ctx.lineWidth = 0.007;
+  ctx.stroke();
+
+  /* the fold down the middle, and a soft shade either side of it */
+  ctx.beginPath();
+  ctx.moveTo(s.cx, s.top + 0.05);
+  ctx.lineTo(s.cx, TIE.y - 0.02);
+  ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+  ctx.lineWidth = 0.014;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(s.cx + 0.01, s.top + 0.05);
+  ctx.lineTo(s.cx + 0.01, TIE.y - 0.02);
+  ctx.strokeStyle = 'rgba(120,92,76,0.08)';
+  ctx.lineWidth = 0.02;
+  ctx.stroke();
+
+  ctx.restore();
+  return s;
+}
+
+function drawRibbon(ctx, ribbon) {
+  ctx.save();
+  ctx.translate(TIE.x, TIE.y);
+  ctx.rotate(-0.03);
+  const w = 0.25;
+  const h = 0.062;
+  const g = ctx.createLinearGradient(0, -h, 0, h);
+  g.addColorStop(0, lighten(ribbon.hex, 0.28));
+  g.addColorStop(0.55, ribbon.hex);
+  g.addColorStop(1, shade(ribbon.hex, 0.12));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.roundRect(-w, -h, w * 2, h * 2, h);
+  ctx.fill();
+  ctx.strokeStyle = shade(ribbon.hex, 0.22);
+  ctx.lineWidth = 0.006;
+  ctx.stroke();
+  /* bow: two loops and a knot */
+  ctx.fillStyle = lighten(ribbon.hex, 0.14);
+  ctx.strokeStyle = shade(ribbon.hex, 0.18);
+  ctx.lineWidth = 0.006;
+  ctx.save();
+  ctx.translate(-0.075, -0.02);
+  ctx.rotate(-0.34);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 0.085, 0.048, 0, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(0.078, -0.02);
+  ctx.rotate(0.34);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 0.085, 0.048, 0, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = shade(ribbon.hex, 0.16);
+  ctx.beginPath();
+  ctx.arc(0, -0.02, 0.034, 0, TAU);
+  ctx.fill();
+  /* two tails below the knot */
+  ctx.strokeStyle = ribbon.hex;
+  ctx.lineWidth = 0.032;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-0.02, 0.01);
+  ctx.quadraticCurveTo(-0.06, 0.09, -0.1, 0.14);
+  ctx.moveTo(0.02, 0.01);
+  ctx.quadraticCurveTo(0.07, 0.08, 0.11, 0.12);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function paintBackground(ctx, w, h, clean) {
   const g = ctx.createRadialGradient(w * 0.5, h * 0.22, 0, w * 0.5, h * 0.62, Math.max(w, h) * 0.95);
   if (clean) {
@@ -388,7 +543,10 @@ export function drawScene(ctx, flowers, view, dpr, opts = {}) {
     ctx.restore();
 
     for (let i = 0; i < flowers.length; i++) drawStem(ctx, flowers[i], i);
-    drawTie(ctx);
+
+    /* the wrap hides the stems between the tie and the blooms */
+    const paper = opts.wrap && opts.wrap.paper ? paperOf(opts.wrap.paper) : null;
+    if (paper) drawPaper(ctx, flowers, paper);
   }
 
   for (const f of flowers) {
@@ -400,6 +558,12 @@ export function drawScene(ctx, flowers, view, dpr, opts = {}) {
     const fn = BLOOMS[f.kind] || bloomRose;
     fn(ctx, f.colorHex || '#f0aec6', f.seed || 1);
     ctx.restore();
+  }
+
+  if (flowers.length) {
+    const paper = opts.wrap && opts.wrap.paper ? paperOf(opts.wrap.paper) : null;
+    if (paper) drawRibbon(ctx, ribbonOf(opts.wrap.ribbon));
+    else drawTie(ctx);
   }
 
   if (opts.selected && !opts.clean) {
@@ -472,8 +636,23 @@ export function drawHandles(ctx, f, view, trimHover) {
 
 export function handlePoints(view, f) {
   const bloom = toPx(view, f);
-  const tip = toPx(view, stemTip(f));
+  const tipPx = toPx(view, stemTip(f));
   const radius = Math.max(18, (BLOOM_R[f.kind] || 0.12) * view.s);
+  /* the trim handle sits just below the ribbon, so the ribbon never hides it */
+  const tiePx = toPx(view, TIE);
+  let tip = tipPx;
+  if (Math.hypot(tipPx.x - tiePx.x, tipPx.y - tiePx.y) < 0.22 * view.s + 14) {
+    const below = tiePx.y + 0.2 * view.s + 24;
+    if (below < view.h - 18) {
+      tip = { x: tiePx.x, y: below };
+    } else {
+      /* a short card: put the handle beside the ribbon instead */
+      tip = {
+        x: Math.min(view.w - 20, Math.max(20, tiePx.x + 0.32 * view.s)),
+        y: Math.min(view.h - 18, tiePx.y + 0.05 * view.s),
+      };
+    }
+  }
   /* keep the turn handle inside the card: try above the stem, else below it */
   const pad = 24;
   const d = radius + 26;

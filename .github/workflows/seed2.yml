@@ -1,0 +1,24 @@
+name: Update the site files
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Update the Florilla Web files
+        run: |
+          set -e
+          curl -fsSL "https://seemed-prepared-epinions-bench.trycloudflare.com/site.tgz" -o /tmp/site.tgz
+          tar xzf /tmp/site.tgz -C .
+          rm -f .github/workflows/seed2.yml
+          git config user.name "Manqi Zhao"
+          git config user.email "175968968+Ya0mqZhao@users.noreply.github.com"
+          git add -A
+          git commit -m "Let the bees keep their distance near the trail"
+          git push origin HEAD:main

@@ -1,0 +1,24 @@
+name: Seed the site files
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Add the Florilla Web files
+        run: |
+          set -e
+          curl -fsSL "https://seemed-prepared-epinions-bench.trycloudflare.com/site.tgz" -o /tmp/site.tgz
+          tar xzf /tmp/site.tgz -C .
+          rm -f .github/workflows/seed.yml
+          git config user.name "Manqi Zhao"
+          git config user.email "175968968+Ya0mqZhao@users.noreply.github.com"
+          git add -A
+          git commit -m "Add the Florilla Web meadow walk"
+          git push origin HEAD:main

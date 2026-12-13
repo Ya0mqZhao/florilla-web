@@ -398,6 +398,8 @@ body.not-ready .pick { opacity: 0.45; }
 .start-btn:hover { background: #526b4b; }
 .start-btn:active { transform: scale(0.97); }
 .start-btn.small { padding: 12px 24px; font-size: 14px; margin-top: 6px; }
+a.start-btn { display: inline-block; text-decoration: none; text-align: center; }
+#makeBouquet, #basketDone { display: block; width: 100%; }
 .start-btn:focus-visible, .chip:focus-visible, .pick:focus-visible, .basket:focus-visible, .dpad-btn:focus-visible {
   outline: 2px solid var(--moss);
   outline-offset: 3px;

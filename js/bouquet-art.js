@@ -1,0 +1,487 @@
+/* Florilla Web - bouquet drawing.
+   Everything is drawn on a 2D canvas in design units, so the same picture
+   works in the work area and in the clean "look" preview. */
+
+const TAU = Math.PI * 2;
+
+/* older Safari has no roundRect */
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function roundRect(x, y, w, h, r) {
+    const rr = Math.min(typeof r === 'number' ? r : 0, Math.abs(w) / 2, Math.abs(h) / 2);
+    this.moveTo(x + rr, y);
+    this.arcTo(x + w, y, x + w, y + h, rr);
+    this.arcTo(x + w, y + h, x, y + h, rr);
+    this.arcTo(x, y + h, x, y, rr);
+    this.arcTo(x, y, x + w, y, rr);
+    this.closePath();
+    return this;
+  };
+}
+
+export const TIE = { x: 0, y: 0.95 };
+export const VIEW_W = 1.8;
+export const BLOOM_R = {
+  tulip: 0.12,
+  daisy: 0.125,
+  lavender: 0.1,
+  poppy: 0.12,
+  rose: 0.115,
+  peony: 0.14,
+};
+
+export function makeView(w, h) {
+  const s = Math.min(w, h) / VIEW_W;
+  /* the picture sits a little above the middle, so the bunch is centred */
+  return { s, cx: w / 2, cy: h / 2 - 0.42 * s, w, h };
+}
+
+/* the look preview frames the bunch itself, so it fills the picture on any screen */
+export function fitView(w, h, flowers) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const f of flowers) {
+    const r = (BLOOM_R[f.kind] || 0.12) * 1.12;
+    minX = Math.min(minX, f.x - r); maxX = Math.max(maxX, f.x + r);
+    minY = Math.min(minY, f.y - r); maxY = Math.max(maxY, f.y + r);
+    const tip = stemTip(f);
+    minX = Math.min(minX, tip.x - 0.03); maxX = Math.max(maxX, tip.x + 0.03);
+    maxY = Math.max(maxY, tip.y + 0.03);
+  }
+  minX = Math.min(minX, TIE.x - 0.22); maxX = Math.max(maxX, TIE.x + 0.3);
+  maxY = Math.max(maxY, TIE.y + 0.2);
+  const bw = Math.max(0.5, maxX - minX);
+  const bh = Math.max(0.5, maxY - minY);
+  const s = Math.min(w / (bw * 1.2), h / (bh * 1.2));
+  return { s, cx: w / 2 - ((minX + maxX) / 2) * s, cy: h / 2 - ((minY + maxY) / 2) * s, w, h };
+}
+
+export function toPx(view, p) {
+  return { x: view.cx + p.x * view.s, y: view.cy + p.y * view.s };
+}
+
+export function fromPx(view, x, y) {
+  return { x: (x - view.cx) / view.s, y: (y - view.cy) / view.s };
+}
+
+/* ---------- colours ---------- */
+
+function rgbOf(hex) {
+  const v = parseInt(String(hex).replace('#', ''), 16) || 0;
+  return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+}
+
+function css(c, a = 1) {
+  return 'rgba(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ',' + a + ')';
+}
+
+function mix(a, b, t) {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+export function lighten(hex, t) {
+  return css(mix(rgbOf(hex), [1, 1, 1], t));
+}
+
+export function shade(hex, t) {
+  return css(mix(rgbOf(hex), [0.36, 0.28, 0.26], t));
+}
+
+const STEM = ['#7f9a72', '#6f8a63'];
+const LEAF = ['#93b07b', '#86a56f'];
+
+/* ---------- blooms (unit radius, centred on 0,0) ---------- */
+
+function petal(ctx, angle, dist, rx, ry, fill, stroke) {
+  ctx.save();
+  ctx.rotate(angle);
+  ctx.translate(dist, 0);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 0.03;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function bloomTulip(ctx, hex) {
+  const cup = (w, h, fill, tilt) => {
+    ctx.save();
+    ctx.rotate(tilt);
+    const g = ctx.createLinearGradient(0, -h, 0, h * 0.6);
+    g.addColorStop(0, lighten(hex, 0.26));
+    g.addColorStop(1, fill);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-w, h * 0.55);
+    ctx.bezierCurveTo(-w * 1.3, -h * 0.1, -w * 0.85, -h, 0, -h);
+    ctx.bezierCurveTo(w * 0.85, -h, w * 1.3, -h * 0.1, w, h * 0.55);
+    ctx.quadraticCurveTo(0, h * 0.78, -w, h * 0.55);
+    ctx.fill();
+    ctx.restore();
+  };
+  cup(0.5, 0.95, shade(hex, 0.05), -0.28);
+  cup(0.5, 0.95, shade(hex, 0.05), 0.28);
+  cup(0.46, 1.0, hex, 0);
+  ctx.fillStyle = 'rgba(255,255,255,0.26)';
+  ctx.beginPath();
+  ctx.ellipse(-0.14, -0.34, 0.13, 0.3, -0.12, 0, TAU);
+  ctx.fill();
+}
+
+function bloomDaisy(ctx, hex, seed) {
+  const n = 12 + (seed % 3);
+  const petalColor = lighten(hex, 0.06);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + (seed % 7) * 0.03;
+    petal(ctx, a, 0.6, 0.42, 0.17, petalColor, 'rgba(90,70,65,0.07)');
+  }
+  const c = ctx.createRadialGradient(-0.06, -0.08, 0.02, 0, 0, 0.3);
+  c.addColorStop(0, '#f8dc8c');
+  c.addColorStop(1, '#e3b451');
+  ctx.fillStyle = c;
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.28, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(180,140,60,0.35)';
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU;
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * 0.11, Math.sin(a) * 0.11, 0.02, 0, TAU);
+    ctx.fill();
+  }
+}
+
+function bloomLavender(ctx, hex, seed) {
+  const n = 11;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1);
+    const y = 0.92 - t * 1.55;
+    const r = 0.13 + Math.sin(t * Math.PI) * 0.2;
+    ctx.fillStyle = i % 2 ? lighten(hex, 0.14) : hex;
+    ctx.beginPath();
+    ctx.ellipse((i % 2 ? 0.07 : -0.07) * (1 - t * 0.6), y, r, r * 0.9, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.fillStyle = lighten(hex, 0.25);
+  ctx.beginPath();
+  ctx.arc(0, 1.05, 0.12, 0, TAU);
+  ctx.fill();
+}
+
+function bloomPoppy(ctx, hex, seed) {
+  const n = 4;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + 0.6;
+    ctx.save();
+    ctx.rotate(a);
+    ctx.translate(0, -0.5);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 0.62, 0.58, 0, 0, TAU);
+    ctx.fillStyle = i % 2 ? hex : lighten(hex, 0.1);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(90,60,55,0.08)';
+    ctx.lineWidth = 0.04;
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.fillStyle = 'rgba(90,70,60,0.85)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.17, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(250,235,200,0.85)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.07, 0, TAU);
+  ctx.fill();
+}
+
+function bloomRose(ctx, hex, seed) {
+  const rings = [
+    { n: 6, d: 0.52, rx: 0.42, ry: 0.36, t: 0.02 },
+    { n: 6, d: 0.36, rx: 0.34, ry: 0.3, t: 0.1 },
+    { n: 5, d: 0.2, rx: 0.3, ry: 0.26, t: 0.18 },
+  ];
+  for (const ring of rings) {
+    for (let i = 0; i < ring.n; i++) {
+      const a = (i / ring.n) * TAU + ring.d + (seed % 5) * 0.02;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.translate(ring.d, 0);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, ring.rx, ring.ry, 0, 0, TAU);
+      ctx.fillStyle = lighten(hex, ring.t);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.fillStyle = shade(hex, 0.18);
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.17, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 0.05;
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.26, 0.4, 2.5);
+  ctx.stroke();
+}
+
+function bloomPeony(ctx, hex, seed) {
+  const layers = [
+    { n: 8, d: 0.52, r: 0.4, t: 0.02 },
+    { n: 7, d: 0.36, r: 0.32, t: 0.1 },
+    { n: 6, d: 0.2, r: 0.25, t: 0.18 },
+  ];
+  for (const l of layers) {
+    for (let i = 0; i < l.n; i++) {
+      const a = (i / l.n) * TAU + (seed % 9) * 0.02 + l.d;
+      ctx.fillStyle = i % 2 ? lighten(hex, l.t) : shade(hex, 0.05);
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(a) * l.d, Math.sin(a) * l.d, l.r, l.r * 0.94, a, 0, TAU);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = lighten(hex, 0.34);
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.16, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(200,150,90,0.5)';
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU;
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * 0.07, Math.sin(a) * 0.07, 0.016, 0, TAU);
+    ctx.fill();
+  }
+}
+
+const BLOOMS = {
+  tulip: bloomTulip,
+  daisy: bloomDaisy,
+  lavender: bloomLavender,
+  poppy: bloomPoppy,
+  rose: bloomRose,
+  peony: bloomPeony,
+};
+
+/* ---------- pieces ---------- */
+
+export function stemTip(f) {
+  return { x: f.x + Math.sin(f.rot) * f.len, y: f.y + Math.cos(f.rot) * f.len };
+}
+
+function drawStem(ctx, f, i) {
+  const tip = stemTip(f);
+  const mx = (f.x + tip.x) / 2;
+  const my = (f.y + tip.y) / 2;
+  const nx = Math.cos(f.rot);
+  const ny = -Math.sin(f.rot);
+  const bend = ((f.seed % 100) / 100 - 0.5) * 0.16;
+
+  ctx.strokeStyle = STEM[i % 2];
+  ctx.lineWidth = 0.022;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(f.x, f.y);
+  ctx.quadraticCurveTo(mx + nx * bend, my + ny * bend, tip.x, tip.y);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = 0.008;
+  ctx.beginPath();
+  ctx.moveTo(f.x, f.y);
+  ctx.quadraticCurveTo(mx + nx * bend - 0.008, my + ny * bend, tip.x, tip.y);
+  ctx.stroke();
+
+  /* a leaf or two along the stem */
+  const leaves = f.len > 0.55 ? 2 : 1;
+  for (let k = 0; k < leaves; k++) {
+    const t = 0.34 + k * 0.28;
+    const px = f.x + (tip.x - f.x) * t + nx * bend * 0.6;
+    const py = f.y + (tip.y - f.y) * t;
+    const side = (k % 2 ? 1 : -1) * ((f.seed % 2) ? 1 : -1);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(f.rot + side * 1.15);
+    ctx.fillStyle = LEAF[(i + k) % 2];
+    ctx.beginPath();
+    ctx.ellipse(0.06, 0, 0.075, 0.026, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawTie(ctx) {
+  ctx.save();
+  ctx.translate(TIE.x, TIE.y);
+  ctx.rotate(-0.04);
+  const g = ctx.createLinearGradient(0, -0.09, 0, 0.09);
+  g.addColorStop(0, '#f3e7d1');
+  g.addColorStop(1, '#e2d0b4');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.roundRect(-0.17, -0.06, 0.34, 0.12, 0.06);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(150,120,90,0.35)';
+  ctx.lineWidth = 0.011;
+  ctx.beginPath();
+  ctx.moveTo(-0.15, -0.005);
+  ctx.lineTo(0.15, -0.005);
+  ctx.stroke();
+  /* two little twine tails */
+  ctx.strokeStyle = 'rgba(176,148,110,0.75)';
+  ctx.lineWidth = 0.016;
+  ctx.beginPath();
+  ctx.moveTo(0.14, 0.03);
+  ctx.quadraticCurveTo(0.23, 0.12, 0.18, 0.2);
+  ctx.moveTo(0.14, 0.03);
+  ctx.quadraticCurveTo(0.25, 0.08, 0.27, 0.16);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function paintBackground(ctx, w, h, clean) {
+  const g = ctx.createRadialGradient(w * 0.5, h * 0.22, 0, w * 0.5, h * 0.62, Math.max(w, h) * 0.95);
+  if (clean) {
+    g.addColorStop(0, '#fdf9f1');
+    g.addColorStop(0.55, '#f8efe1');
+    g.addColorStop(1, '#f1e2d2');
+  } else {
+    g.addColorStop(0, '#fdf9f2');
+    g.addColorStop(0.6, '#f7edde');
+    g.addColorStop(1, '#efe0ce');
+  }
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+
+  const blush = ctx.createRadialGradient(w * 0.5, h * 0.92, 0, w * 0.5, h * 0.92, Math.max(w, h) * 0.55);
+  blush.addColorStop(0, 'rgba(236,192,205,0.28)');
+  blush.addColorStop(1, 'rgba(236,192,205,0)');
+  ctx.fillStyle = blush;
+  ctx.fillRect(0, 0, w, h);
+}
+
+/* ---------- the whole picture ---------- */
+
+export function drawScene(ctx, flowers, view, dpr, opts = {}) {
+  const w = view.w;
+  const h = view.h;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  paintBackground(ctx, w, h, !!opts.clean);
+
+  ctx.setTransform(dpr * view.s, 0, 0, dpr * view.s, dpr * view.cx, dpr * view.cy);
+
+  if (flowers.length) {
+    /* a soft shadow under the bunch */
+    ctx.save();
+    ctx.translate(TIE.x, TIE.y + 0.26);
+    ctx.scale(1, 0.26);
+    const sh = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.55);
+    sh.addColorStop(0, 'rgba(140,110,90,0.18)');
+    sh.addColorStop(1, 'rgba(140,110,90,0)');
+    ctx.fillStyle = sh;
+    ctx.beginPath();
+    ctx.arc(0, 0, 0.62, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    for (let i = 0; i < flowers.length; i++) drawStem(ctx, flowers[i], i);
+    drawTie(ctx);
+  }
+
+  for (const f of flowers) {
+    const radius = BLOOM_R[f.kind] || 0.12;
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.rotate(f.rot * 0.6);
+    ctx.scale(radius, radius);
+    const fn = BLOOMS[f.kind] || bloomRose;
+    fn(ctx, f.colorHex || '#f0aec6', f.seed || 1);
+    ctx.restore();
+  }
+
+  if (opts.selected && !opts.clean) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawHandles(ctx, opts.selected, view, opts.trimHover);
+  }
+}
+
+export function drawHandles(ctx, f, view, trimHover) {
+  const bloom = toPx(view, f);
+  const tip = toPx(view, stemTip(f));
+  const radius = Math.max(18, (BLOOM_R[f.kind] || 0.12) * view.s);
+  const away = { x: -Math.sin(f.rot), y: -Math.cos(f.rot) };
+  const rotPos = { x: bloom.x + away.x * (radius + 26), y: bloom.y + away.y * (radius + 26) };
+
+  /* selected ring */
+  ctx.save();
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = 'rgba(92,117,84,0.55)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(bloom.x, bloom.y, radius + 9, 0, TAU);
+  ctx.stroke();
+  ctx.restore();
+
+  /* rotate handle */
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(rotPos.x, rotPos.y, 14, 0, TAU);
+  ctx.fillStyle = 'rgba(255,252,245,0.95)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(92,117,84,0.7)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.strokeStyle = '#5c7554';
+  ctx.lineWidth = 1.8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(rotPos.x, rotPos.y, 5.5, 0.5, 4.9);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(rotPos.x + 6.4, rotPos.y - 1.4);
+  ctx.lineTo(rotPos.x + 3.4, rotPos.y - 4.6);
+  ctx.lineTo(rotPos.x + 1.4, rotPos.y - 0.8);
+  ctx.closePath();
+  ctx.fillStyle = '#5c7554';
+  ctx.fill();
+  ctx.restore();
+
+  /* trim handle at the stem tip */
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(tip.x, tip.y, 13, 0, TAU);
+  ctx.fillStyle = trimHover ? 'rgba(214,236,205,0.98)' : 'rgba(255,252,245,0.95)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(92,117,84,0.75)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.strokeStyle = '#5c7554';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(tip.x - 5, tip.y + 4);
+  ctx.lineTo(tip.x + 5, tip.y - 4);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(tip.x - 5.6, tip.y + 5.2, 2.1, 0, TAU);
+  ctx.arc(tip.x + 5.6, tip.y - 5.2, 2.1, 0, TAU);
+  ctx.stroke();
+  ctx.restore();
+
+  return { bloom, tip, rot: rotPos };
+}
+
+export function handlePoints(view, f) {
+  const bloom = toPx(view, f);
+  const tip = toPx(view, stemTip(f));
+  const radius = Math.max(18, (BLOOM_R[f.kind] || 0.12) * view.s);
+  const away = { x: -Math.sin(f.rot), y: -Math.cos(f.rot) };
+  return {
+    bloom,
+    tip,
+    radius,
+    rot: { x: bloom.x + away.x * (radius + 26), y: bloom.y + away.y * (radius + 26) },
+  };
+}

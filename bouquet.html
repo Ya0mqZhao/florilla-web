@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f8f2e6" />
+<title>Your bouquet - Florilla Web (learning copy)</title>
+<meta name="description" content="Turn the flowers you picked into a bouquet. Florilla Web, a personal learning copy." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23f7f1e6'/%3E%3Ccircle cx='16' cy='12' r='4.4' fill='%23eab6c6'/%3E%3Ccircle cx='11' cy='17' r='4.4' fill='%23f3dda3'/%3E%3Ccircle cx='21' cy='17' r='4.4' fill='%23cdc0e0'/%3E%3Cpath d='M16 17v10' stroke='%237f9a72' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="bouquet.css" />
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <a class="ghost back" href="index.html"><span aria-hidden="true">&larr;</span> Trail</a>
+    <p class="brand">Florilla Web <span>(learning copy)</span></p>
+    <button id="lookBtn" class="ghost" type="button">Look</button>
+  </header>
+
+  <main class="work">
+    <div class="stage-card">
+      <canvas id="bouquet" aria-label="The bouquet work area"></canvas>
+      <p id="empty" class="empty hidden">No flowers yet.<br /><a href="index.html">Walk the trail and pick some.</a></p>
+    </div>
+
+    <section class="panel" id="panel" aria-label="Bouquet controls">
+      <div class="panel-head">
+        <h1 class="title">Your bouquet</h1>
+        <span class="count" id="count"></span>
+      </div>
+      <p class="hint" id="hint"></p>
+
+      <div class="block">
+        <p class="label">Shape</p>
+        <div class="chips">
+          <button class="chip" type="button" data-shape="round">Round</button>
+          <button class="chip" type="button" data-shape="loose">Loose</button>
+          <button class="chip" type="button" data-shape="tall">Tall</button>
+          <button class="chip" type="button" data-shape="onesided">One-sided</button>
+        </div>
+      </div>
+
+      <div class="block" id="selBlock">
+        <p class="label">Selected: <span id="selName">no flower</span></p>
+        <div class="row">
+          <button class="small" type="button" data-act="rotl">Turn left</button>
+          <button class="small" type="button" data-act="rotr">Turn right</button>
+          <button class="small" type="button" data-act="front">Forward</button>
+          <button class="small" type="button" data-act="back">Back</button>
+        </div>
+      </div>
+
+      <div class="panel-foot">
+        <button id="orderBtn" class="quiet" type="button">Flower order</button>
+        <button id="lookBtn2" class="primary" type="button">Look at it</button>
+      </div>
+      <p class="fine">A learning copy. Piece two: the bouquet builder.</p>
+    </section>
+  </main>
+</div>
+
+<div id="orderSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <h2 id="orderTitle">Flower order</h2>
+      <button id="orderClose" class="close" type="button" aria-label="Close flower order">&times;</button>
+    </div>
+    <p class="hint">The top of the list sits in front. Use the arrows to move a bloom forward or back.</p>
+    <ul id="orderList" class="order-list"></ul>
+  </div>
+</div>
+
+<div id="lookView" class="look hidden">
+  <canvas id="lookCanvas" aria-label="The finished bouquet"></canvas>
+  <button id="lookClose" class="look-close" type="button" aria-label="Close the look">&times;</button>
+</div>
+
+<script type="module" src="js/bouquet.js"></script>
+</body>
+</html>

@@ -578,9 +578,10 @@ export class World {
     for (let i = 0; i < 12; i++) {
       const bed = near[i % near.length];
       const r = rngAt(this.seed, Math.round(bed.s), i, 77);
+      const towardPath = -Math.sign(bed.dx) * 0.9;
       this.beeData.push({
         bed,
-        cx: bed.x + (r() - 0.5) * 2.2,
+        cx: bed.x + towardPath + (r() - 0.5) * 1.8,
         cz: bed.z + (r() - 0.5) * 2.2,
         cy: 0.55 + r() * 0.5,
         rad: 0.35 + r() * 0.55,
@@ -603,14 +604,16 @@ export class World {
       let tz = b.cz + Math.sin(a * 1.3) * b.rad;
       const ty = b.cy + Math.sin(a * 2.1) * 0.12;
       const d = Math.hypot(eye[0] - tx, eye[2] - tz);
-      if (d < 3.2) {
-        const push = (3.2 - d) * 0.9;
-        tx += (tx - eye[0]) / (d || 1) * push * 2.2;
-        tz += (tz - eye[2]) / (d || 1) * push * 2.2;
+      let lift = 0;
+      if (d < 5.2) {
+        const push = (5.2 - d) * 1.1;
+        tx += (tx - eye[0]) / (d || 1) * push;
+        tz += (tz - eye[2]) / (d || 1) * push;
+        lift = (5.2 - d) * 0.14;
       }
       b.x += (tx - b.x) * 0.08;
       b.z += (tz - b.z) * 0.08;
-      b.y += (ty + 0.55 - b.y) * 0.1;
+      b.y += (ty + 0.55 + lift - b.y) * 0.1;
       const yaw = Math.atan2(Math.cos(a), -Math.sin(a));
       R.setInstance(this.m.bee, i, b.x, b.y, b.z, 1, 1, 1, yaw);
     }

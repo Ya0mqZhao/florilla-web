@@ -404,15 +404,6 @@ function drawPaper(ctx, flowers, paper) {
   const s = wrapShape(flowers);
   ctx.save();
 
-  /* the back sheet, a little wider and paler */
-  paperPath(ctx, s, 0.035);
-  ctx.fillStyle = lighten(paper.hex, 0.26);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(118,92,76,0.13)';
-  ctx.lineWidth = 0.006;
-  ctx.stroke();
-
-  /* the front sheet */
   paperPath(ctx, s, 0);
   const g = ctx.createLinearGradient(s.left, 0, s.right, 0);
   g.addColorStop(0, lighten(paper.hex, 0.2));

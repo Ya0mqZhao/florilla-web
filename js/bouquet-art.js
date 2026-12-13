@@ -526,24 +526,24 @@ function drawRibbon(ctx, ribbon) {
   ctx.lineWidth = 0.005;
   /* the loops stand above the band, so the bow reads as tied on the paper */
   ctx.save();
-  ctx.translate(-0.052, -0.055);
-  ctx.rotate(-0.3);
+  ctx.translate(-0.064, -0.056);
+  ctx.rotate(-0.34);
   ctx.beginPath();
-  ctx.ellipse(0, 0, 0.06, 0.036, 0, 0, TAU);
+  ctx.ellipse(0, 0, 0.058, 0.034, 0, 0, TAU);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
   ctx.save();
-  ctx.translate(0.054, -0.055);
-  ctx.rotate(0.3);
+  ctx.translate(0.066, -0.056);
+  ctx.rotate(0.34);
   ctx.beginPath();
-  ctx.ellipse(0, 0, 0.06, 0.036, 0, 0, TAU);
+  ctx.ellipse(0, 0, 0.058, 0.034, 0, 0, TAU);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
-  ctx.fillStyle = shade(ribbon.hex, 0.12);
+  ctx.fillStyle = shade(ribbon.hex, 0.18);
   ctx.beginPath();
-  ctx.ellipse(0, -0.048, 0.028, 0.024, 0, 0, TAU);
+  ctx.ellipse(0, -0.05, 0.026, 0.021, 0, 0, TAU);
   ctx.fill();
   /* two short tails below the knot */
   ctx.strokeStyle = ribbon.hex;

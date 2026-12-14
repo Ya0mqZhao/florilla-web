@@ -40,21 +40,31 @@ export function drawBloom(ctx, kind, colour, r, seed = 1, detail = 1) {
   ctx.translate(0, 0);
 
   if (kind === 'tulip') {
+    /* a green cup at the base, then the petals above it */
+    ctx.fillStyle = '#6b8750';
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.62, r * 0.3, r * 0.2, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = mid;
     ctx.beginPath();
-    ctx.moveTo(-r * 0.72, r * 0.5);
-    ctx.bezierCurveTo(-r * 1.02, -r * 0.2, -r * 0.52, -r * 0.98, 0, -r * 0.92);
-    ctx.bezierCurveTo(r * 0.52, -r * 0.98, r * 1.02, -r * 0.2, r * 0.72, r * 0.5);
-    ctx.bezierCurveTo(r * 0.3, r * 0.82, -r * 0.3, r * 0.82, -r * 0.72, r * 0.5);
+    ctx.moveTo(-r * 0.58, r * 0.5);
+    ctx.bezierCurveTo(-r * 0.9, -r * 0.34, -r * 0.5, -r * 1.06, 0, -r * 1.0);
+    ctx.bezierCurveTo(r * 0.5, -r * 1.06, r * 0.9, -r * 0.34, r * 0.58, r * 0.5);
+    ctx.bezierCurveTo(r * 0.26, r * 0.74, -r * 0.26, r * 0.74, -r * 0.58, r * 0.5);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = light;
     ctx.beginPath();
-    ctx.ellipse(-r * 0.26, -r * 0.34, r * 0.3, r * 0.46, -0.34, 0, Math.PI * 2);
+    ctx.ellipse(-r * 0.24, -r * 0.34, r * 0.24, r * 0.5, -0.22, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = dark;
     ctx.beginPath();
-    ctx.ellipse(r * 0.4, r * 0.16, r * 0.26, r * 0.44, 0.4, 0, Math.PI * 2);
+    ctx.ellipse(r * 0.34, r * 0.12, r * 0.2, r * 0.46, 0.28, 0, Math.PI * 2);
+    ctx.fill();
+    /* a soft notch at the top of the cup */
+    ctx.fillStyle = withAlpha(dark, 0.35);
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.92, r * 0.22, r * 0.12, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = withAlpha(dark, 0.5);
     ctx.beginPath();

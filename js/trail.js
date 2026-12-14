@@ -36,7 +36,7 @@ let raf = 0;
 
 const PATH_HALF = 1.45;
 const PALETTE = ['#e9884f', '#e6819c', '#f4ecdd', '#f0c95f', '#c191c9'];
-const FLOWER_TYPES = ['tulip', 'tulip', 'tulip', 'carnation', 'tulip', 'ranunculus'];
+const FLOWER_TYPES = ['tulip', 'tulip', 'tulip', 'tulip', 'tulip', 'carnation', 'tulip', 'ranunculus'];
 
 /* ---------- small helpers ---------- */
 
@@ -323,7 +323,7 @@ function tulipAt(z, side, row, idx) {
   const colour = PALETTE[((block % PALETTE.length) + PALETTE.length) % PALETTE.length];
   const kindSeed = hash(idx * 2.3 + side + row);
   const kind = FLOWER_TYPES[Math.floor(kindSeed * FLOWER_TYPES.length)];
-  const off = side * (1.8 + row * 0.82 + hash(idx * 1.7 + side) * 0.26);
+  const off = side * (1.75 + row * 0.52 + hash(idx * 1.7 + side) * 0.2);
   const p = beside(z, off);
   return { x: p.x, z: p.z, colour, kind, h: 0.46 + hash(idx * 5.1 + row) * 0.3, seed: idx + row * 13, block };
 }
@@ -357,15 +357,15 @@ function drawBeds() {
 }
 
 function drawTulips(t, thickness) {
-  const step = 1.0;
+  const step = 0.8;
   const base = Math.floor((cam.z - 40) / step);
   const items = [];
-  for (let i = 0; i <= 80; i++) {
+  for (let i = 0; i <= 100; i++) {
     const idx = base + i;
     const z = idx * step + 0.4;
     const dist = Math.abs(z - cam.z);
     for (const side of [-1, 1]) {
-      const rows = dist > 26 ? 3 : 5;
+      const rows = dist > 22 ? 4 : 8;
       for (let row = 0; row < rows; row++) {
         const h = hash(idx * 3.1 + (side > 0 ? 0.5 : 0) + row * 0.7);
         if (h < 0.1) continue;
@@ -418,6 +418,28 @@ function drawTulips(t, thickness) {
   void t;
 }
 
+/* soft patches on the grass so the ground is not one flat colour */
+function drawMottle() {
+  const step = 4.2;
+  const base = Math.floor((cam.z - 20) / step);
+  for (let i = 0; i <= 12; i++) {
+    const idx = base + i;
+    const z = idx * step;
+    for (const side of [-1, 1]) {
+      const off = side * (2.5 + hash(idx * 5.1 + side) * 16);
+      const p = beside(z, off);
+      const g = project(p.x, 0, p.z);
+      if (!g || g.depth > 26) continue;
+      const r = (0.9 + hash(idx * 9.3) * 1.6) * g.k;
+      const dark = hash(idx * 2.7 + side) > 0.5;
+      ctx.fillStyle = dark ? 'rgba(70, 96, 52, 0.16)' : 'rgba(174, 190, 126, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(g.x, g.y, r, r * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
 /* small grass tufts beside the path, for near detail */
 function drawTufts(t) {
   const step = 0.9;
@@ -428,11 +450,11 @@ function drawTufts(t) {
     const idx = base + i;
     const z = idx * step;
     for (const side of [-1, 1]) {
-      const off = side * (1.9 + hash(idx * 3.3 + side) * 2.6);
+      const off = side * (1.6 + hash(idx * 3.3 + side) * 7.5);
       const p = beside(z, off);
       const g = project(p.x, 0, p.z);
-      if (!g || g.depth > 15) continue;
-      const hgt = (0.12 + hash(idx * 7.1) * 0.16) * g.k;
+      if (!g || g.depth > 14) continue;
+      const hgt = (0.12 + hash(idx * 7.1) * 0.2) * g.k;
       for (let b = 0; b < 3; b++) {
         const sway = Math.sin(t * 1.4 + idx + b) * 0.08 * hgt;
         ctx.beginPath();
@@ -789,8 +811,9 @@ function draw(t) {
   for (const it of items) {
     if (it.depth > 26) it.draw();
   }
-  drawTulips(t, 0);
+  drawMottle();
   drawTufts(t);
+  drawTulips(t, 0);
   for (const it of items) {
     if (it.depth <= 26) it.draw();
   }
@@ -934,7 +957,7 @@ function updateAimText() {
   const key = aim.kind + aim.colour;
   if (key !== lastAimKey) {
     lastAimKey = key;
-    aimEl.textContent = name;
+    aimEl.textContent = colourWord(aim.colour) + ' ' + name;
     aimDot.hidden = false;
     aimDot.style.background = aim.colour;
     reticle.classList.add('aiming');
@@ -979,16 +1002,19 @@ function pick() {
   addToBasket(flower);
   refreshCount();
   flyToBasket(aim.x, aim.y, aim.colour);
-  toast(KIND_LABEL(aim.kind) + ' in your basket');
+  toast(colourWord(aim.colour) + ' ' + KIND_LABEL(aim.kind) + ' in your basket');
   pulseBasket();
 }
 
-function colourName(hex) {
+function colourWord(hex) {
   const names = {
-    '#e9884f': 'apricot', '#e6819c': 'pink', '#f4ecdd': 'ivory', '#f0c95f': 'yellow', '#c191c9': 'lilac',
+    '#e9884f': 'Apricot', '#e6819c': 'Pink', '#f4ecdd': 'Ivory', '#f0c95f': 'Yellow', '#c191c9': 'Lilac',
+    '#e2624f': 'Red', '#f0b3c4': 'Blush', '#f7dfae': 'Cream', '#a9bde2': 'Blue', '#e9a07c': 'Peach',
   };
-  return names[hex] || 'rose';
+  return names[hex] || 'Rose';
 }
+
+function colourName(hex) { return colourWord(hex).toLowerCase(); }
 
 function flyToBasket(x, y, colour) {
   const target = document.getElementById('basketPill').getBoundingClientRect();

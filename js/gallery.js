@@ -1,126 +1,165 @@
-/* Florilla Web - My bouquets: every kept bouquet, newest first. */
+/* Florilla Web - the gallery. Every kept bouquet, newest first, drawn from its
+   own flowers. Tap a card to open it, edit it, share it, or delete it. */
 
-import { drawScene, fitView } from './bouquet-art.js';
+import { galleryItems, deleteBouquet, updateBouquet, prettyDate } from './store.js';
+import { drawBunch, drawCard, BG_SWATCHES, PAPERS } from './art.js';
+import { KIND_MAP } from './flowers.js';
+import { packBouquet, bouquetLink, copyText } from './link.js';
 
-const KEY = 'florilla-web-gallery-v1';
 const grid = document.getElementById('grid');
 const emptyEl = document.getElementById('empty');
-const countEl = document.getElementById('count');
+const countEl = document.getElementById('gCount');
+const sheet = document.getElementById('cardSheet');
+const cardBody = document.getElementById('cardBody');
+const toastEl = document.getElementById('toast');
 
-function read() {
-  try {
-    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
-    return d && Array.isArray(d.items) ? d.items : [];
-  } catch (err) {
-    return [];
+const dpr = Math.min(2, window.devicePixelRatio || 1);
+
+function bunchOf(item) {
+  return {
+    flowers: item.flowers,
+    wrap: item.wrap,
+    bg: item.bg,
+    tie: item.tie || 0.45,
+    orientation: item.orientation || 0,
+    yaw: -0.3,
+    zoom: 1,
+  };
+}
+
+function paintThumb(canvasEl, item) {
+  const w = canvasEl.clientWidth || 160;
+  const h = canvasEl.clientHeight || 200;
+  canvasEl.width = Math.round(w * dpr);
+  canvasEl.height = Math.round(h * dpr);
+  const c = canvasEl.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawCard(c, w, h, item.bg || '#f8f1e4');
+  drawBunch(c, w, h, bunchOf(item));
+}
+
+function flowersOf(item) {
+  const map = new Map();
+  for (const f of item.flowers) {
+    const key = f.kind + '|' + f.colour;
+    const row = map.get(key);
+    if (row) row.n++;
+    else map.set(key, { kind: f.kind, colour: f.colour, n: 1 });
   }
-}
-
-function write(items) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify({ v: 1, items }));
-  } catch (err) {
-    /* a full or blocked storage must not stop the page */
-  }
-}
-
-let toastTimer = 0;
-function toast(message) {
-  const el = document.getElementById('toast');
-  if (!el) return;
-  el.textContent = message;
-  el.classList.add('on');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('on'), 3200);
-}
-
-function when(ms) {
-  try {
-    return new Date(ms || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  } catch (err) {
-    return 'A bouquet';
-  }
-}
-
-function drawShot(canvas, item) {
-  const flowers = (item.flowers || []).filter((f) => f && f.kind);
-  if (!flowers.length) return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const r = canvas.getBoundingClientRect();
-  const w = Math.max(1, Math.round(r.width || 220));
-  const h = Math.max(1, Math.round(r.height || 275));
-  canvas.width = Math.round(w * dpr);
-  canvas.height = Math.round(h * dpr);
-  drawScene(canvas.getContext('2d'), flowers, fitView(w, h, flowers, 1.1), dpr, { clean: true, wrap: item.wrap });
-}
-
-function card(item) {
-  const link = 'bouquet.html?id=' + encodeURIComponent(item.id);
-  const el = document.createElement('article');
-  el.className = 'card';
-
-  const shot = document.createElement('a');
-  shot.className = 'shot';
-  shot.href = link;
-  shot.setAttribute('aria-label', 'Open this bouquet in the builder');
-  const canvas = document.createElement('canvas');
-  shot.appendChild(canvas);
-
-  const meta = document.createElement('div');
-  meta.className = 'meta';
-  const whenEl = document.createElement('p');
-  whenEl.className = 'when';
-  whenEl.textContent = when(item.at);
-  const many = document.createElement('p');
-  many.className = 'many';
-  const n = (item.flowers || []).length;
-  many.textContent = n + (n === 1 ? ' flower' : ' flowers');
-  meta.append(whenEl, many);
-
-  const actions = document.createElement('div');
-  actions.className = 'card-actions';
-  const open = document.createElement('a');
-  open.href = link;
-  open.textContent = 'Open';
-  const del = document.createElement('button');
-  del.type = 'button';
-  del.textContent = 'Delete';
-  del.setAttribute('aria-label', 'Delete this bouquet');
-  del.addEventListener('click', () => {
-    if (!window.confirm('Delete this bouquet? This cannot be undone.')) return;
-    write(read().filter((x) => x.id !== item.id));
-    toast('Bouquet deleted.');
-    render();
-  });
-  actions.append(open, del);
-
-  el.append(shot, meta, actions);
-  return { el, canvas, item };
+  return Array.from(map.values()).sort((a, b) => b.n - a.n);
 }
 
 function render() {
-  const items = read().slice().sort((a, b) => (b.at || 0) - (a.at || 0));
-  countEl.textContent = items.length + (items.length === 1 ? ' bouquet' : ' bouquets');
-  grid.textContent = '';
+  const items = galleryItems().sort((a, b) => b.date - a.date);
+  countEl.textContent = items.length + (items.length === 1 ? ' kept' : ' kept');
   emptyEl.classList.toggle('hidden', items.length > 0);
-  grid.classList.toggle('hidden', items.length === 0);
+  grid.innerHTML = '';
 
-  const cards = items.map((item) => {
-    const made = card(item);
-    grid.appendChild(made.el);
-    return made;
-  });
-  /* the pictures need the final size, so draw them after the layout */
-  for (const made of cards) drawShot(made.canvas, made.item);
+  for (const item of items) {
+    const card = document.createElement('article');
+    card.className = 'g-card';
+    card.innerHTML = [
+      '<canvas class="thumb" aria-label="' + escapeAttr(item.name) + '"></canvas>',
+      '<div class="meta">',
+      '  <h2>' + escapeHtml(item.name) + '</h2>',
+      '  <p class="sub">' + prettyDate(item.date) + ' · ' + item.flowers.length + ' stems</p>',
+      item.letter && item.letter.note ? '<p class="note">' + escapeHtml(item.letter.note) + '</p>' : '',
+      '</div>',
+      '<div class="sw-row"></div>',
+    ].join('');
+
+    const swRow = card.querySelector('.sw-row');
+    for (const b of BG_SWATCHES.slice(0, 6)) {
+      const s = document.createElement('button');
+      s.type = 'button';
+      s.className = 'sw' + (item.bg === b ? ' on' : '');
+      s.style.background = b;
+      s.setAttribute('aria-label', 'Card colour');
+      s.addEventListener('click', (e) => {
+        e.stopPropagation();
+        item.bg = b;
+        updateBouquet(item);
+        paintThumb(card.querySelector('canvas'), item);
+        for (const el of swRow.children) el.classList.remove('on');
+        s.classList.add('on');
+        toast('Card colour saved.');
+      });
+      swRow.appendChild(s);
+    }
+
+    card.addEventListener('click', () => openCard(item));
+    grid.appendChild(card);
+    const thumb = card.querySelector('canvas');
+    requestAnimationFrame(() => paintThumb(thumb, item));
+  }
 }
 
-window.addEventListener('resize', () => {
-  grid.querySelectorAll('canvas').forEach((c) => {
-    const el = c.closest('.card');
-    const i = [...grid.children].indexOf(el);
-    const items = read().slice().sort((a, b) => (b.at || 0) - (a.at || 0));
-    if (items[i]) drawShot(c, items[i]);
+function openCard(item) {
+  cardBody.innerHTML = [
+    '<div class="sheet-head"><div><h2>' + escapeHtml(item.name) + '</h2><span class="sub" style="font-size:12px;color:var(--ink-soft)">' + prettyDate(item.date) + '</span></div>',
+    '<button class="x" type="button" id="closeCard" aria-label="Close">&times;</button></div>',
+    '<canvas id="bigThumb" style="width:100%;aspect-ratio:4/5;border-radius:16px;display:block"></canvas>',
+    item.letter && item.letter.note ? '<p class="hint" style="font-family:var(--serif);font-size:15px;color:#5f5346">"' + escapeHtml(item.letter.note) + '"</p>' : '',
+    '<p class="panel-label">Flowers</p>',
+    '<ul class="flower-lines">' + flowersOf(item).map((row) => '<li><span class="sw" style="background:' + row.colour + '"></span>' + (KIND_MAP[row.kind] ? KIND_MAP[row.kind].name : 'Flower') + ' <span class="n">× ' + row.n + '</span></li>').join('') + '</ul>',
+    '<p class="panel-label">Paper and card</p>',
+    '<p class="hint">' + paperName(item.wrap && item.wrap.paper) + ' · ribbon ' + (item.wrap && item.wrap.ribbon ? item.wrap.ribbon : 'none') + '</p>',
+    '<div class="sheet-actions">',
+    '  <a class="big" href="bouquet.html?id=' + item.id + '">Open and edit</a>',
+    '  <button class="quiet" type="button" id="shareOne">Share link</button>',
+    '  <button class="quiet delete" type="button" id="deleteOne">Delete</button>',
+    '</div>',
+    '<p class="hint">A bouquet you delete takes its flowers with it. They do not go back to the basket.</p>',
+  ].join('');
+  sheet.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    const c = document.getElementById('bigThumb');
+    if (c) paintThumb(c, item);
   });
-});
+
+  document.getElementById('closeCard').addEventListener('click', () => sheet.classList.add('hidden'));
+  document.getElementById('deleteOne').addEventListener('click', () => {
+    deleteBouquet(item.id);
+    sheet.classList.add('hidden');
+    render();
+    toast('Bouquet deleted.');
+  });
+  document.getElementById('shareOne').addEventListener('click', async () => {
+    const url = bouquetLink(packBouquet(bunchOf(item), item.letter));
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: item.name, text: 'A bouquet from Florilla', url });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    const ok = await copyText(url);
+    toast(ok ? 'Link copied. Send it to anyone.' : 'Could not copy the link.');
+  });
+}
+
+function paperName(hex) {
+  const p = PAPERS.find((x) => x.hex === hex);
+  if (!p) return hex ? 'Custom paper' : 'No paper';
+  return p.id.charAt(0).toUpperCase() + p.id.slice(1) + ' paper';
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+let toastTimer = 0;
+function toast(text) {
+  toastEl.textContent = text;
+  toastEl.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2000);
+}
+
+sheet.addEventListener('pointerdown', (e) => { if (e.target === sheet) sheet.classList.add('hidden'); });
+window.addEventListener('resize', render);
 
 render();
+window.__gallery = { render };

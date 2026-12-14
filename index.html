@@ -2,95 +2,112 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#f7f1e6" />
-<title>Florilla Web - a meadow walk (learning copy)</title>
-<meta name="description" content="A cozy first-person meadow walk. Pick pastel flowers and keep them in your basket. Florilla Web, a personal learning copy." />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23f7f1e6'/%3E%3Ccircle cx='16' cy='12' r='4.4' fill='%23eab6c6'/%3E%3Ccircle cx='11' cy='17' r='4.4' fill='%23f3dda3'/%3E%3Ccircle cx='21' cy='17' r='4.4' fill='%23cdc0e0'/%3E%3Cpath d='M16 17v10' stroke='%237f9a72' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<meta name="theme-color" content="#2b2a25" />
+<title>Florilla - pick the flowers</title>
+<meta name="description" content="An evening walk down a tulip trail. Pick flowers and make a bouquet." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23f7f1e6'/%3E%3Ccircle cx='16' cy='12' r='4.4' fill='%23e8869c'/%3E%3Ccircle cx='11' cy='17' r='4.4' fill='%23f0c46a'/%3E%3Ccircle cx='21' cy='17' r='4.4' fill='%23b9a3d4'/%3E%3Cpath d='M16 17v10' stroke='%237f9a72' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="trail.css" />
 </head>
-<body>
+<body class="trail">
 <div id="stage">
-  <div class="sky" aria-hidden="true"></div>
-  <canvas id="scene" aria-label="The meadow trail"></canvas>
+  <canvas id="scene" aria-label="The flower trail"></canvas>
   <div class="vignette" aria-hidden="true"></div>
 
-  <div id="hud">
-    <div class="topbar">
-      <button id="pauseBtn" class="chip" type="button" aria-label="Pause">Pause</button>
-      <p class="brand">Florilla Web <span>(learning copy)</span></p>
-      <span class="topbar-spacer" aria-hidden="true"></span>
-    </div>
-
-    <div id="crosshair" aria-hidden="true"><span class="dot"></span><span class="ring"></span></div>
-    <p id="aimLabel" aria-live="polite"></p>
-
-    <div id="dpad" aria-label="Walk controls">
-      <button class="dpad-btn up" type="button" data-dir="fwd" aria-label="Walk forward">&#9650;</button>
-      <button class="dpad-btn left" type="button" data-dir="left" aria-label="Step left">&#9664;</button>
-      <button class="dpad-btn right" type="button" data-dir="right" aria-label="Step right">&#9654;</button>
-      <button class="dpad-btn down" type="button" data-dir="back" aria-label="Walk back">&#9660;</button>
-    </div>
-
-    <div class="actions">
-      <button id="pickBtn" class="pick" type="button">
-        <span class="pick-glyph" aria-hidden="true">&#10047;</span>
-        <span class="pick-label">Pick</span>
+  <header class="hud-top">
+    <p id="aimPill" class="pill aim"><span id="aimDot" class="aim-dot" hidden></span><span id="aimText">Pick the Flowers</span></p>
+    <div class="top-right">
+      <button id="basketPill" class="pill basket-pill" type="button" aria-label="Your basket">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M4 9h16l-1.6 10.2A2 2 0 0 1 16.4 21H7.6a2 2 0 0 1-2-1.8L4 9Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 9 12 4l3 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span id="basketCount">0</span>
       </button>
-      <button id="basketBtn" class="basket" type="button" aria-haspopup="dialog">
-        <span class="basket-ico" aria-hidden="true"></span>
-        <span>Basket</span>
-        <span id="basketCount" class="count">0</span>
+      <button id="pauseBtn" class="round-btn" type="button" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="6" width="3" height="12" rx="1.5" fill="currentColor"/><rect x="13" y="6" width="3" height="12" rx="1.5" fill="currentColor"/></svg>
       </button>
     </div>
+  </header>
 
-    <p id="toast" role="status" aria-live="polite"></p>
+  <div id="reticle" aria-hidden="true"><span class="ring"></span><span class="dot"></span></div>
+
+  <div id="dpad" aria-label="Walk">
+    <button class="dbtn up" type="button" data-dir="fwd" aria-label="Walk forward">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6l6 8H6z" fill="currentColor"/></svg>
+    </button>
+    <button class="dbtn left" type="button" data-dir="left" aria-label="Turn left">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12l8-6v12z" fill="currentColor"/></svg>
+    </button>
+    <button class="dbtn right" type="button" data-dir="right" aria-label="Turn right">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 12l-8 6V6z" fill="currentColor"/></svg>
+    </button>
+    <button class="dbtn down" type="button" data-dir="back" aria-label="Walk back">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18l-6-8h12z" fill="currentColor"/></svg>
+    </button>
   </div>
 
-  <section id="startScreen" class="screen">
-    <div class="card">
-      <p class="eyebrow">Florilla Web <span class="tag">(learning copy)</span></p>
-      <h1>Go for a walk</h1>
-      <p class="lede">Come back with a bouquet.</p>
-      <button id="startBtn" class="start-btn" type="button">Start</button>
-      <p id="howTo" class="how"></p>
-      <p class="fine">A quiet meadow, made in the browser. The trail never ends and no two walks are the same. Piece one of a small learning copy of the Florilla game.</p>
+  <button id="pickBtn" class="pick" type="button" aria-label="Pick this flower">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="18" fill="rgba(255,255,255,0.22)"/>
+      <g fill="#fffdf8">
+        <ellipse cx="20" cy="11.5" rx="4.2" ry="6"/>
+        <ellipse cx="20" cy="28.5" rx="4.2" ry="6"/>
+        <ellipse cx="11.5" cy="20" rx="6" ry="4.2"/>
+        <ellipse cx="28.5" cy="20" rx="6" ry="4.2"/>
+        <ellipse cx="14" cy="14" rx="5" ry="3.6" transform="rotate(-45 14 14)"/>
+        <ellipse cx="26" cy="14" rx="5" ry="3.6" transform="rotate(45 26 14)"/>
+        <ellipse cx="14" cy="26" rx="5" ry="3.6" transform="rotate(45 14 26)"/>
+        <ellipse cx="26" cy="26" rx="5" ry="3.6" transform="rotate(-45 26 26)"/>
+      </g>
+      <circle cx="20" cy="20" r="3.6" fill="#f6d98a"/>
+    </svg>
+  </button>
+
+  <p id="toast" class="toast" role="status" aria-live="polite"></p>
+
+  <section id="startScreen" class="cover">
+    <div class="cover-card">
+      <p class="eyebrow">Florilla</p>
+      <h1>Pick the flowers</h1>
+      <p class="lede">A slow walk at golden hour. Fill your basket, then make something of it.</p>
+      <button id="startBtn" class="big" type="button">Start walking</button>
+      <p class="hint">Left pad to walk and turn. Drag the view to look around. Double-tap forward to run.</p>
+      <a class="quiet-link" href="gallery.html">My bouquets</a>
     </div>
   </section>
 
-  <section id="pauseScreen" class="screen hidden">
-    <div class="card">
+  <section id="pauseScreen" class="cover hidden">
+    <div class="cover-card">
       <p class="eyebrow">A small rest</p>
       <h2>Paused</h2>
-      <p class="lede">The meadow waits for you.</p>
-      <button id="resumeBtn" class="start-btn" type="button">Keep walking</button>
-      <p id="pauseNote" class="how"></p>
+      <p class="lede" id="pauseNote"></p>
+      <button id="resumeBtn" class="big" type="button">Keep walking</button>
+      <div class="cover-links">
+        <a class="quiet-link" href="bouquet.html">Make a bouquet</a>
+        <a class="quiet-link" href="gallery.html">My bouquets</a>
+      </div>
     </div>
   </section>
 
-  <aside id="basketPanel" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="basketTitle">
-    <div class="panel-head">
-      <h2 id="basketTitle">Your basket</h2>
-      <button id="basketClose" class="close" type="button" aria-label="Close basket">&times;</button>
+  <div id="basketSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Your basket">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <h2>Your basket</h2>
+        <button id="basketClose" class="x" type="button" aria-label="Close">&times;</button>
+      </div>
+      <ul id="basketList" class="flower-list"></ul>
+      <p id="basketNote" class="hint"></p>
+      <a class="big wide" id="makeBtn" href="bouquet.html">Make a bouquet</a>
+      <button id="basketBack" class="quiet wide" type="button">Back to the trail</button>
     </div>
-    <ul id="basketList" class="basket-list"></ul>
-    <p id="basketTotal" class="basket-total"></p>
-    <p class="basket-note">Saved in this browser, so the flowers are still here after a reload.</p>
-    <a id="makeBouquet" class="start-btn small bouquet-link" href="bouquet.html">Make a bouquet</a>
-    <button id="basketDone" class="start-btn small" type="button">Back to the trail</button>
-  </aside>
+  </div>
 
-  <div id="bootError" class="screen hidden">
-    <div class="card">
-      <h2>This browser cannot show the meadow</h2>
-      <p class="lede">Florilla Web needs WebGL2. Please try a newer Safari, Chrome or Firefox.</p>
+  <div id="noWebgl" class="cover hidden">
+    <div class="cover-card">
+      <h2>This browser cannot draw the meadow</h2>
+      <p class="lede">Please try a newer Safari, Chrome or Firefox.</p>
     </div>
   </div>
 </div>
-
-<footer class="footer">Florilla Web (learning copy) - a personal, non-commercial copy. Not the real Florilla app.</footer>
-
-<script type="module" src="js/game.js"></script>
-
+<script type="module" src="js/trail.js"></script>
 </body>
 </html>

@@ -2,39 +2,36 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#f8f2e6" />
-<title>My bouquets - Florilla Web (learning copy)</title>
-<meta name="description" content="Every bouquet you kept, newest first. Florilla Web, a personal learning copy." />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23f7f1e6'/%3E%3Ccircle cx='16' cy='12' r='4.4' fill='%23eab6c6'/%3E%3Ccircle cx='11' cy='17' r='4.4' fill='%23f3dda3'/%3E%3Ccircle cx='21' cy='17' r='4.4' fill='%23cdc0e0'/%3E%3Cpath d='M16 17v10' stroke='%237f9a72' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<meta name="theme-color" content="#f7f1e6" />
+<title>My bouquets - Florilla</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23f7f1e6'/%3E%3Ccircle cx='16' cy='12' r='4.4' fill='%23e8869c'/%3E%3Ccircle cx='11' cy='17' r='4.4' fill='%23f0c46a'/%3E%3Ccircle cx='21' cy='17' r='4.4' fill='%23b9a3d4'/%3E%3Cpath d='M16 17v10' stroke='%237f9a72' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="styles.css" />
 <link rel="stylesheet" href="gallery.css" />
 </head>
-<body>
-<header class="bar">
-  <a class="ghost" href="index.html"><span aria-hidden="true">&larr;</span> Trail</a>
-  <p class="brand">Florilla Web <span>(learning copy)</span></p>
-  <a class="ghost" href="bouquet.html">Build one</a>
+<body class="gallery">
+<header class="g-bar">
+  <a class="g-icon" href="index.html" aria-label="Back to the trail">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </a>
+  <div class="g-mid"><h1>My bouquets</h1><span id="gCount">0 kept</span></div>
+  <a class="g-build" href="bouquet.html">Build one</a>
 </header>
 
-<main class="page">
-  <div class="page-head">
-    <h1>My bouquets</h1>
-    <span class="count" id="count"></span>
-  </div>
-  <p class="lede">Every bouquet you kept, newest first. Tap a picture to open it in the builder.</p>
-
-  <div id="grid" class="grid"></div>
-
-  <div id="empty" class="empty-card hidden">
+<main class="g-main">
+  <p class="g-lede">Every bouquet you keep, newest first. Tap one to open it, edit it, or let it go.</p>
+  <div id="grid" class="g-grid"></div>
+  <div id="empty" class="g-empty hidden">
     <p>No bouquets kept yet.</p>
-    <p><a href="index.html">Walk the trail</a>, pick flowers, then press <b>Save to gallery</b> in the builder.</p>
+    <p><a class="quiet-link" href="index.html">Walk the trail</a>, pick flowers, then press Save in the builder.</p>
   </div>
-
-  <p class="fine">A learning copy. Piece three: wrap, keep and send a bouquet.</p>
 </main>
 
-<p id="toast" class="toast" role="status" aria-live="polite"></p>
+<div id="cardSheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-card" id="cardBody"></div>
+</div>
 
+<p id="toast" class="toast" role="status" aria-live="polite"></p>
 <script type="module" src="js/gallery.js"></script>
 </body>
 </html>

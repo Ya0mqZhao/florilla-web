@@ -2,117 +2,48 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#f8f2e6" />
-<title>Your bouquet - Florilla Web (learning copy)</title>
-<meta name="description" content="Turn the flowers you picked into a bouquet. Florilla Web, a personal learning copy." />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23f7f1e6'/%3E%3Ccircle cx='16' cy='12' r='4.4' fill='%23eab6c6'/%3E%3Ccircle cx='11' cy='17' r='4.4' fill='%23f3dda3'/%3E%3Ccircle cx='21' cy='17' r='4.4' fill='%23cdc0e0'/%3E%3Cpath d='M16 17v10' stroke='%237f9a72' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<meta name="theme-color" content="#f3ede1" />
+<title>Your bouquet - Florilla</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23f7f1e6'/%3E%3Ccircle cx='16' cy='12' r='4.4' fill='%23e8869c'/%3E%3Ccircle cx='11' cy='17' r='4.4' fill='%23f0c46a'/%3E%3Ccircle cx='21' cy='17' r='4.4' fill='%23b9a3d4'/%3E%3Cpath d='M16 17v10' stroke='%237f9a72' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="styles.css" />
 <link rel="stylesheet" href="bouquet.css" />
 </head>
-<body>
-<div class="app">
-  <header class="bar">
-    <a class="ghost back" href="index.html"><span aria-hidden="true">&larr;</span> Trail</a>
-    <p class="brand">Florilla Web <span>(learning copy)</span></p>
-    <button id="lookBtn" class="ghost" type="button">Look</button>
-  </header>
-
-  <main class="work">
-    <div class="stage-card">
-      <canvas id="bouquet" aria-label="The bouquet work area"></canvas>
-      <p id="empty" class="empty hidden">No flowers yet.<br /><a href="index.html">Walk the trail and pick some.</a></p>
-    </div>
-
-    <section class="panel" id="panel" aria-label="Bouquet controls">
-      <div class="panel-head">
-        <h1 class="title">Your bouquet</h1>
-        <span class="count" id="count"></span>
-      </div>
-      <p class="hint" id="hint"></p>
-
-      <div class="block">
-        <p class="label">Shape</p>
-        <div class="chips">
-          <button class="chip" type="button" data-shape="round">Round</button>
-          <button class="chip" type="button" data-shape="loose">Loose</button>
-          <button class="chip" type="button" data-shape="tall">Tall</button>
-          <button class="chip" type="button" data-shape="onesided">One-sided</button>
-        </div>
-      </div>
-
-      <div class="block" id="selBlock">
-        <p class="label">Selected: <span id="selName">no flower</span></p>
-        <div class="row">
-          <button class="small" type="button" data-act="rotl">Turn left</button>
-          <button class="small" type="button" data-act="rotr">Turn right</button>
-          <button class="small" type="button" data-act="front">Forward</button>
-          <button class="small" type="button" data-act="back">Back</button>
-        </div>
-      </div>
-
-      <div class="block">
-        <p class="label">Wrap</p>
-        <div class="chips">
-          <button id="paperChip" class="chip" type="button" aria-haspopup="dialog"><span id="paperName">No wrap</span></button>
-          <button id="ribbonChip" class="chip" type="button" aria-haspopup="dialog"><span id="ribbonName">Cream ribbon</span></button>
-        </div>
-      </div>
-
-      <div class="row three">
-        <button id="orderBtn" class="small" type="button">Flower order</button>
-        <button id="savePictureBtn" class="small" type="button">Save picture</button>
-        <button id="shareBtn" class="small" type="button">Share link</button>
-      </div>
-
-      <div class="panel-foot">
-        <button id="saveGalleryBtn" class="quiet" type="button">Save to gallery</button>
-        <button id="lookBtn2" class="primary" type="button">Look at it</button>
-      </div>
-      <p class="fine">A learning copy. <a href="gallery.html">My bouquets</a></p>
-    </section>
-  </main>
-</div>
-
-<div id="wrapSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="wrapTitle">
-  <div class="sheet-card">
-    <div class="sheet-head">
-      <h2 id="wrapTitle">Wrap it</h2>
-      <button id="wrapClose" class="close" type="button" aria-label="Close the wrap">&times;</button>
-    </div>
-    <p class="hint">The paper follows the shape of your bunch. The ribbon sits where the stems meet.</p>
-    <p class="label">Paper</p>
-    <div class="swatches" id="paperList">
-      <button class="swatch-btn" type="button" data-paper="none"><span class="sw sw-none" aria-hidden="true"></span>Just stems</button>
-      <button class="swatch-btn" type="button" data-paper="blush"><span class="sw" style="background:#f2cdd7" aria-hidden="true"></span>Blush</button>
-      <button class="swatch-btn" type="button" data-paper="cream"><span class="sw" style="background:#f7eed9" aria-hidden="true"></span>Cream</button>
-      <button class="swatch-btn" type="button" data-paper="sage"><span class="sw" style="background:#d6e1c9" aria-hidden="true"></span>Sage</button>
-      <button class="swatch-btn" type="button" data-paper="sky"><span class="sw" style="background:#d7e4ee" aria-hidden="true"></span>Sky</button>
-      <button class="swatch-btn" type="button" data-paper="lilac"><span class="sw" style="background:#e3dbf0" aria-hidden="true"></span>Lilac</button>
-    </div>
-    <p class="label">Ribbon</p>
-    <div class="swatches" id="ribbonList">
-      <button class="swatch-btn" type="button" data-ribbon="cream"><span class="sw" style="background:#f2e6cb" aria-hidden="true"></span>Cream</button>
-      <button class="swatch-btn" type="button" data-ribbon="rose"><span class="sw" style="background:#e6adbd" aria-hidden="true"></span>Rose</button>
-      <button class="swatch-btn" type="button" data-ribbon="sage"><span class="sw" style="background:#adc09b" aria-hidden="true"></span>Sage</button>
-    </div>
-    <button id="wrapDone" class="primary wide" type="button">Done</button>
+<body class="builder">
+<header class="bar">
+  <a class="icon-btn" href="index.html" aria-label="Back to the trail">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </a>
+  <div class="bar-mid">
+    <h1 id="title">Your bouquet</h1>
+    <span id="stemCount">0 stems</span>
   </div>
-</div>
+  <button id="saveBtn" class="save-btn" type="button">Save</button>
+</header>
 
-<div id="orderSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
-  <div class="sheet-card">
-    <div class="sheet-head">
-      <h2 id="orderTitle">Flower order</h2>
-      <button id="orderClose" class="close" type="button" aria-label="Close flower order">&times;</button>
+<main class="work">
+  <div class="stage" id="stage">
+    <canvas id="bunch" aria-label="The bouquet"></canvas>
+    <p id="stageChip" class="stage-chip"></p>
+    <p id="stageHint" class="stage-hint">Drag to turn · pinch to zoom</p>
+    <div id="emptyNote" class="empty-note hidden">
+      <p>No flowers yet.</p>
+      <a class="quiet-link" href="index.html">Walk the trail and pick some</a>
     </div>
-    <p class="hint">The top of the list sits in front. Use the arrows to move a bloom forward or back.</p>
-    <ul id="orderList" class="order-list"></ul>
   </div>
-</div>
 
-<div id="lookView" class="look hidden">
-  <canvas id="lookCanvas" aria-label="The finished bouquet"></canvas>
-  <button id="lookClose" class="look-close" type="button" aria-label="Close the look">&times;</button>
+  <nav class="tabs" role="tablist" aria-label="Bouquet steps">
+    <button class="tab on" type="button" data-tab="prepare" role="tab">Prepare</button>
+    <button class="tab" type="button" data-tab="arrange" role="tab">Arrange</button>
+    <button class="tab" type="button" data-tab="shape" role="tab">Shape</button>
+    <button class="tab" type="button" data-tab="wrap" role="tab">Wrap</button>
+  </nav>
+
+  <section id="panel" class="panel" aria-label="Bouquet controls"></section>
+</main>
+
+<div id="sheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-card" id="sheetCard"></div>
 </div>
 
 <p id="toast" class="toast" role="status" aria-live="polite"></p>

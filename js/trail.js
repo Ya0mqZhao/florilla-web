@@ -397,13 +397,21 @@ function drawTulips(t, thickness) {
       ctx.ellipse(head.x, head.y, Math.max(0.9, size * 0.3), dy, 0, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      ctx.fillStyle = 'rgba(84, 112, 58, 0.9)';
+      /* a leaf low on the stem, then the bloom drawn clean at its own size */
+      ctx.fillStyle = 'rgba(84, 112, 58, 0.85)';
       ctx.beginPath();
-      ctx.ellipse(ground.x + size * 0.22, ground.y - size * 0.4, size * 0.45, size * 0.2, -0.5, 0, Math.PI * 2);
+      ctx.ellipse(ground.x + size * 0.3, ground.y - size * 0.55, size * 0.5, size * 0.16, -0.7, 0, Math.PI * 2);
       ctx.fill();
-      const px = [10, 14, 18, 24, 32, 44][Math.min(5, Math.floor(size / 7))];
-      const sprite = flowerSprite(f.kind, f.colour, px);
-      ctx.drawImage(sprite, head.x - sprite.width / 2, head.y - sprite.height / 2, sprite.width, sprite.height);
+      if (size > 7) {
+        ctx.save();
+        ctx.translate(head.x, head.y);
+        drawBloom(ctx, f.kind, f.colour, size * 0.42, 1 + f.seed * 0.37, 1);
+        ctx.restore();
+      } else {
+        const px = [10, 14, 18, 24, 32, 44][Math.min(5, Math.floor(size / 7))];
+        const sprite = flowerSprite(f.kind, f.colour, px);
+        ctx.drawImage(sprite, head.x - sprite.width / 2, head.y - sprite.height / 2, sprite.width, sprite.height);
+      }
     }
     ctx.globalAlpha = 1;
     /* the flower the reticle is on */
